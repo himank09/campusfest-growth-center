@@ -73,15 +73,20 @@ async function DataContent() {
       <div className="grid gap-4 md:grid-cols-3">
         <Card>
           <CardHeader>
-            <CardDescription>Data date range (IST)</CardDescription>
+            <CardDescription>Snapshot range covered (IST)</CardDescription>
             <CardTitle>
-              {overview.date_range.first ?? "—"} → {overview.date_range.last ?? "—"}
+              {overview.event ? `${overview.event.history_start} → ${overview.event.history_end}` : "—"}
             </CardTitle>
           </CardHeader>
-          <CardContent className="text-xs text-muted-foreground">
+          <CardContent className="space-y-1 text-xs text-muted-foreground">
+            <p>
+              First and last dated record: {overview.date_range.first ?? "—"} → {overview.date_range.last ?? "—"}
+            </p>
+            <p>
             {overview.event
               ? `${overview.event.event_name}: event on 12–13 Apr 2025, ${overview.event.timezone}, ${overview.event.currency}${overview.event.fictional ? " · synthetic data" : ""}`
               : "No event row"}
+            </p>
           </CardContent>
         </Card>
         <Card>
