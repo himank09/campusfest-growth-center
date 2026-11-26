@@ -1,0 +1,74 @@
+import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { getDb } from "@/lib/db/server";
+import { snapshotTs } from "./dates";
+import type {
+  Attendance,
+  CampaignMetrics,
+  DailyPoint,
+  Engagement,
+  Overview,
+  Pace,
+  Target,
+  WeeklyRegistration,
+} from "./types";
+
+// Thin typed wrappers over the Postgres metric functions. All maths happens in SQL
+// (supabase/migrations/0004_metrics.sql), so the dashboard, the decision page and the
+// chatbot get identical numbers. Every function takes a snapshot DATE (IST) and
+// converts it to the end of that day, 23:59:59.999 +05:30.
+//
+// `db` is injectable so tests can pass their own client.
+
+async function rpc<T>(db: SupabaseClient, fn: string, args: Record<string, unknown>): Promise<T> {
+  const { data, error } = await db.rpc(fn, args);
+  if (error) throw new Error(`${fn} failed: ${error.message}`);
+  return data as T;
+}
+
+/** For 'all campaigns' pass null; for walk-ins pass "UNATTRIBUTED". */
+export type CampaignFilter = string | null;
+
+export function getOverview(date: string, db = getDb()) {
+  return rpc<Overview>(db, "fn_overview", { p_ts: snapshotTs(date) });
+}
+
+export function getCampaignMetrics(date: string, db = getDb()) {
+  return rpc<CampaignMetrics>(db, "fn_campaign_metrics", { p_ts: snapshotTs(date) });
+}
+
+export function getAttendance(date: string, campaignId: CampaignFilter = null, db = getDb()) {
+  return rpc<Attendance>(db, "fn_attendance", { p_ts: snapshotTs(date), p_campaign_id: campaignId });
+}
+
+export function getEngagement(date: string, campaignId: CampaignFilter = null, db = getDb()) {
+  return rpc<Engagement>(db, "fn_engagement", { p_ts: snapshotTs(date), p_campaign_id: campaignId });
+}
+
+export function getDailySeries(from: string, to: string, campaignId: CampaignFilter = null, db = getDb()) {
+  return rpc<DailyPoint[]>(db, "fn_daily_series", { p_from: from, p_to: to, p_campaign_id: campaignId });
+}
+
+export function getDailySpendByCampaign(from: string, to: string, db = getDb()) {
+  return rpc<{ date: string; campaign_id: string; spend: number }[]>(db, "fn_daily_spend_by_campaign", {
+    p_from: from,
+    p_to: to,
+  });
+}
+
+export function getWeeklyRegistrations(date: string, db = getDb()) {
+  return rpc<WeeklyRegistration[]>(db, "fn_weekly_registrations", { p_ts: snapshotTs(date) });
+}
+
+export function getRegistrationPace(date: string, db = getDb()) {
+  return rpc<Pace>(db, "fn_registration_pace", { p_ts: snapshotTs(date) });
+}
+
+export async function getTargetsHistory(db = getDb()): Promise<Target[]> {
+  const { data, error } = await db
+    .from("targets")
+    .select("id, effective_at, identified_external_people_goal, registration_goal, unique_external_visitors_goal, marketing_budget_inr, target_version, origin, created_by")
+    .order("effective_at");
+  if (error) throw new Error(`targets read failed: ${error.message}`);
+  return data as Target[];
+}
