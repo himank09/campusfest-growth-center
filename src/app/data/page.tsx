@@ -8,6 +8,7 @@ import { getDataOverview, getFieldGuide } from "@/lib/db/data-overview";
 import { isDbConfigured } from "@/lib/env";
 import { formatIndianNumber } from "@/lib/format";
 import { FieldGuide } from "./field-guide";
+import { ExportLinks, ResetPanel } from "./admin-panel";
 
 export const metadata: Metadata = { title: "Data · CampusFest Growth Center" };
 
@@ -214,6 +215,29 @@ async function DataContent() {
                 ))}
               </TableBody>
             </Table>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Download current data (CSV)</CardTitle>
+            <CardDescription>The working tables as they are now, including any edits.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ExportLinks />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Reset to original data</CardTitle>
+            <CardDescription>
+              Admin action. Restores the dataset as supplied, so every golden value matches again.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ResetPanel />
           </CardContent>
         </Card>
       </div>

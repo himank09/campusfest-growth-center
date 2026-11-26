@@ -7,6 +7,7 @@ import { CampaignDailyChart } from "@/components/charts/diagnose-charts";
 import { InfoTip } from "@/components/info-tip";
 import { EmptyState, Funnel } from "@/components/metrics-ui";
 import { NotConfigured, PageError, PageSkeleton } from "@/components/page-states";
+import { DailyEditor, type DailyRecord } from "@/components/manage/daily-editor";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -45,9 +46,9 @@ async function Detail({ params, searchParams }: Props) {
   if (!/^[A-Za-z0-9_-]{1,20}$/.test(id)) notFound();
   const { date } = await resolveSnapshot(searchParams);
 
-  let metrics, series, engagement, attendance, daily;
+  let metrics, series, engagement, attendance, daily, tasks, log;
   try {
-    [metrics, series, engagement, attendance, daily] = await Promise.all([
+    [metrics, series, engagement, attendance, daily, tasks, log] = await Promise.all([
       getCampaignMetrics(date),
       getDailySeries(HISTORY_START, date, id),
       getEngagement(date, id),
@@ -56,12 +57,24 @@ async function Detail({ params, searchParams }: Props) {
         .from("daily_marketing")
         .select("*")
         .eq("campaign_id", id)
-        .lte("activity_date", date)
         .order("activity_date", { ascending: false })
         .then(({ data, error }) => {
           if (error) throw new Error(error.message);
-          return data ?? [];
+          return (data ?? []) as DailyRecord[];
         }),
+      getDb()
+        .from("tasks")
+        .select("id, title, owner_id, due_date, status, source")
+        .eq("campaign_id", id)
+        .order("due_date")
+        .then(({ data }) => data ?? []),
+      getDb()
+        .from("change_log")
+        .select("id, table_name, row_id, field, old_value, new_value, actor, at")
+        .or(`and(table_name.eq.campaigns,row_id.eq.${id}),and(table_name.eq.daily_marketing,row_id.like.AD-${id}-*)`)
+        .order("at", { ascending: false })
+        .limit(50)
+        .then(({ data }) => data ?? []),
     ]);
   } catch (err) {
     return <PageError error={err} />;
@@ -208,47 +221,77 @@ async function Detail({ params, searchParams }: Props) {
 
       <Card>
         <CardHeader>
-          <CardTitle>Daily metrics</CardTitle>
+          <CardTitle>Daily metrics (editable)</CardTitle>
           <CardDescription>
-            {daily.length} daily rows up to {date}. Impressions, clicks, reach, sessions and registration starts are anonymous
-            events, not people. Editing these rows arrives with the Manage milestone.
+            All {daily.length} rows for this campaign. Edits are logged and update every dashboard, the decisions and the AI
+            analyst immediately.
           </CardDescription>
         </CardHeader>
-        <CardContent className="max-h-96 overflow-auto">
-          {daily.length ? (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  {["Date", "Impressions", "Clicks", "Reach (daily)", "Sessions", "Reg. starts", "Spend ₹", "Platform"].map((h) => (
-                    <TableHead key={h} className={h === "Date" || h === "Platform" ? "" : "text-right"}>
-                      {h}
-                    </TableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {daily.map((d) => (
-                  <TableRow key={d.activity_id}>
-                    <TableCell className="tabular-nums">{d.activity_date}</TableCell>
-                    <TableCell className="text-right tabular-nums">{formatIndianNumber(d.impressions)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{formatIndianNumber(d.clicks)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{formatIndianNumber(d.reported_reach)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{formatIndianNumber(d.landing_page_sessions)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{formatIndianNumber(d.registration_starts)}</TableCell>
-                    <TableCell className={`text-right tabular-nums ${d.marketing_spend_inr < 0 ? "text-destructive" : ""}`}>
-                      {formatINR(d.marketing_spend_inr)}
-                      {d.marketing_spend_inr < 0 && <span className="sr-only"> (vendor credit)</span>}
-                    </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">{d.platform}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          ) : (
-            <EmptyState title="No daily rows yet" />
-          )}
+        <CardContent>
+          <DailyEditor campaignId={id} rows={daily} />
         </CardContent>
       </Card>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Tasks for this campaign</CardTitle>
+            <CardDescription>
+              <Link href={`/manage?tab=tasks&new=1&campaign=${id}&owner=${row.owner_id ?? ""}`} className="underline">
+                Create a task
+              </Link>{" "}
+              · <Link href="/manage?tab=tasks" className="underline">All tasks</Link>
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {tasks.length ? (
+              <Table>
+                <TableBody>
+                  {tasks.map((t) => (
+                    <TableRow key={t.id}>
+                      <TableCell className="whitespace-normal">
+                        {t.title} {t.source === "ai" && <Badge variant="secondary">AI</Badge>}
+                      </TableCell>
+                      <TableCell className="tabular-nums">{t.due_date}</TableCell>
+                      <TableCell>{t.status.replace("_", " ")}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            ) : (
+              <EmptyState title="No tasks for this campaign" />
+            )}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Change log</CardTitle>
+            <CardDescription>Edits to this campaign and its daily rows (latest 50).</CardDescription>
+          </CardHeader>
+          <CardContent className="max-h-80 overflow-auto">
+            {log.length ? (
+              <Table>
+                <TableBody>
+                  {log.map((l) => (
+                    <TableRow key={l.id}>
+                      <TableCell className="text-xs whitespace-nowrap">
+                        {new Intl.DateTimeFormat("en-IN", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(l.at))}
+                      </TableCell>
+                      <TableCell className="text-xs">{l.actor}</TableCell>
+                      <TableCell className="font-mono text-xs">{l.row_id}</TableCell>
+                      <TableCell className="text-xs">
+                        {l.field}: {(l.old_value ?? "—").slice(0, 30)} → {(l.new_value ?? "—").slice(0, 30)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            ) : (
+              <EmptyState title="No edits yet" />
+            )}
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

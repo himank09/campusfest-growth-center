@@ -85,6 +85,8 @@ npm test
 ```
 With `DATABASE_URL` set, the database tests run too (none skipped).
 
+> **Heads-up:** the changed-data tests edit the database and then restore it, and one of them runs "Reset to original data". So running `npm test` throws away any manual edits you made to campaigns, daily metrics or targets (tasks are kept). Don't run it in the middle of a demo you've prepared.
+
 Re-running `npm run seed` is safe: it rebuilds the data and keeps your tasks.
 
 **Fallback (if `npm run db:migrate` can't connect):** open Supabase → **SQL Editor** → **New query**, paste the contents of each file in `supabase/migrations/` **in order** (0001, 0002, ...), and click **Run** for each. (The Supabase CLI also works: `npx supabase link` then `npx supabase db push`.) The seed still needs `DATABASE_URL`.

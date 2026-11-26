@@ -2,7 +2,7 @@
 
 A working analytics dashboard, campaign management tool and embedded AI Growth Analyst for the (fictional) CampusFest 2025 attendee-growth campaign. Built for Part 2 of the RISA Labs Growth APM take-home (Challenge A).
 
-> **Status: work in progress (milestone 4 of 9: Measure and Diagnose pages done; Manage next).** This README is written as the product is built. The final version will cover research, assumptions, detailed calculations, data sources, the prioritisation framework, setup, tools used and known limitations.
+> **Status: work in progress (milestone 5 of 9: Measure, Diagnose and Manage done; Decide next).** This README is written as the product is built. The final version will cover research, assumptions, detailed calculations, data sources, the prioritisation framework, setup, tools used and known limitations.
 
 - **Setup:** see [SETUP.md](SETUP.md)
 - **Implementation decisions:** see [DECISIONS.md](DECISIONS.md)
@@ -51,4 +51,6 @@ For snapshot T = the end of the selected day in IST (D 23:59:59.999 +05:30). Onl
 
 ## Tests
 
-`npm test` runs 77 tests: formatting and dates, the spreadsheet golden values (dedup, people), the seeded-database checks, **every golden value from the brief** (8 snapshots, 7 campaigns + walk-ins, attendance, engagement, opt-outs, pace, weekly trend), and edge cases (status ties, no status yet, empty campaign, repeat admissions, denied/pending check-ins, the 23:30 IST boundary, credits). Database tests are skipped when `.env.local` has no database credentials (e.g. in CI).
+`npm test` runs 85 tests: formatting and dates, the spreadsheet golden values (dedup, people), the seeded-database checks, **every golden value from the brief** (8 snapshots, 7 campaigns + walk-ins, attendance, engagement, opt-outs, pace, weekly trend), and edge cases (status ties, no status yet, empty campaign, repeat admissions, denied/pending check-ins, the 23:30 IST boundary, credits). Database tests are skipped when `.env.local` has no database credentials (e.g. in CI).
+
+**Changed-data tests (brief 24–28) pass:** editing a C02 spend row updates total spend and C02 ₹/visitor; a new campaign C08 appears with its spend; a new target version changes attainment only from its effective date; a new 'cancelled' status version lowers confirmed only after its effective time; reset restores every golden value. They run against the live project and revert themselves; test 28 does a real reset, so **`npm test` discards manual edits to the data** (tasks are kept).
