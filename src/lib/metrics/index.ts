@@ -9,6 +9,8 @@ import type {
   Engagement,
   Overview,
   Pace,
+  Projection,
+  Assumption,
   Target,
   WeeklyRegistration,
 } from "./types";
@@ -71,4 +73,27 @@ export async function getTargetsHistory(db = getDb()): Promise<Target[]> {
     .order("effective_at");
   if (error) throw new Error(`targets read failed: ${error.message}`);
   return data as Target[];
+}
+
+export function getProjection(date: string, db = getDb()) {
+  return rpc<Projection>(db, "fn_projection", { p_ts: snapshotTs(date) });
+}
+
+export async function getAssumptions(db = getDb()): Promise<Assumption[]> {
+  const { data, error } = await db.from("assumptions").select("*").order("key");
+  if (error) throw new Error(`assumptions read failed: ${error.message}`);
+  return (data as Assumption[]).map((a) => ({ ...a, value: Number(a.value) }));
+}
+
+/** Time of the most recent edit recorded in the change log (or null). */
+export async function getLastChangedAt(db = getDb()): Promise<string | null> {
+  const { data, error } = await db.from("change_log").select("at").order("at", { ascending: false }).limit(1);
+  if (error) throw new Error(`change_log read failed: ${error.message}`);
+  return data?.[0]?.at ?? null;
+}
+
+export async function getTeamMembers(db = getDb()): Promise<{ owner_id: string; name: string; active: boolean }[]> {
+  const { data, error } = await db.from("team_members").select("owner_id, name, active").order("owner_id");
+  if (error) throw new Error(`team_members read failed: ${error.message}`);
+  return data ?? [];
 }

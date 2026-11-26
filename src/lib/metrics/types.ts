@@ -194,3 +194,33 @@ export type Pace = {
   total_registrations: number;
   points: { days_before: number; date: string; cum_registrations: number; share: Ratio }[];
 };
+
+export type Assumption = {
+  key: string;
+  value: number;
+  unit: string | null;
+  description: string;
+  source: string | null;
+  updated_by: string | null;
+  updated_at: string;
+};
+
+export type Projection = {
+  snapshot_ts: string;
+  event_started: boolean;
+  event_over: boolean;
+  actual_visitors: number;
+  registered: number;
+  walk_in_share: number;
+  range_pts: number;
+  by_campaign: {
+    campaign_id: string;
+    campaign_name: string;
+    registered: number;
+    assumed_show_up_rate: number;
+    uses_default_rate: boolean;
+    projected_registered_visitors: number;
+  }[];
+  projected: { low: number; base: number; high: number; registered_visitors_base: number; walk_ins_base: number };
+  assumptions: Assumption[];
+};
