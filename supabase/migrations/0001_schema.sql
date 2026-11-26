@@ -393,3 +393,15 @@ begin
     execute format('alter table public.%I enable row level security', t);
   end loop;
 end $$;
+
+-- Explicit grants, so the app works whether or not "Grant API access to new tables
+-- automatically" was ticked when the Supabase project was created:
+-- the server role (service_role) gets full access; the public roles get none.
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+alter default privileges in schema public grant all on tables to service_role;
+alter default privileges in schema public grant all on sequences to service_role;
+alter default privileges in schema public grant execute on functions to service_role;
+revoke all on all tables in schema public from anon, authenticated;
+revoke all on all sequences in schema public from anon, authenticated;
