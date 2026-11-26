@@ -17,6 +17,11 @@ export type ServerEnv = z.infer<typeof schema>;
 
 let cached: ServerEnv | null = null;
 
+/** True when the Supabase variables are present, so pages can show a setup hint instead of crashing. */
+export function isDbConfigured(): boolean {
+  return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
+}
+
 /** Throws a readable error listing every missing or invalid variable. */
 export function getServerEnv(): ServerEnv {
   if (cached) return cached;

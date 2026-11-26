@@ -1,6 +1,6 @@
 # Setup guide (beginner-friendly)
 
-> **Draft.** Steps 1, 2 and 6 are ready now. The rest is filled in as each milestone lands.
+> **Draft.** Steps 1–4 and 6 are ready now. The rest is filled in as each milestone lands.
 
 You need about 20 minutes. You will create two free accounts (Supabase, and later Google AI Studio and Vercel) and put their keys into one local file, `.env.local`. **Keys never go into chat, into Git, or into any file other than `.env.local` (and later, Vercel's settings page).**
 
@@ -41,13 +41,53 @@ You need about 20 minutes. You will create two free accounts (Supabase, and late
 
 Leave `GEMINI_API_KEY`, `GEMINI_MODEL` and `APP_PASSWORD` empty for now.
 
-## 3. Run the database migrations
+> **Check:** the file must be called exactly `.env.local` (not `.env.local.txt`, not `.env.example`) and sit in the `campusfest-growth-center` folder, next to `package.json`. In VS Code, the tab should show no dot (unsaved) marker after you press **Ctrl+S**.
 
-*Coming in milestone 2.*
+## 3. Connect the setup scripts to the database (`DATABASE_URL`)
 
-## 4. Load the data (seed)
+The migration and seed scripts need a direct Postgres connection. (The web app itself doesn't; it only uses the two keys above. `DATABASE_URL` is never added to Vercel.)
 
-*Coming in milestone 2.* `npm run seed` reads `data/Attendee_Dataset.xlsx` and prints row counts.
+1. In the Supabase dashboard for your project, click the **Connect** button at the top of the page.
+2. Choose the **Connection string** tab, Type **URI**, and under **Session pooler** copy the string. It looks like:
+   `postgresql://postgres.abcdefgh:[YOUR-PASSWORD]@aws-0-ap-south-1.pooler.supabase.com:5432/postgres`
+   (Use the **Session pooler**, not "Direct connection": the direct one needs IPv6, which many home networks don't have.)
+3. In `.env.local`, add a new line `DATABASE_URL=` and paste the string after it.
+4. Replace `[YOUR-PASSWORD]` (including the square brackets) with the database password you saved in step 2.3. If you lost it: Supabase → **Project Settings → Database → Reset database password**.
+5. Save the file.
+
+## 4. Create the tables and load the data
+
+In PowerShell, inside the `campusfest-growth-center` folder:
+
+```powershell
+npm run db:migrate
+```
+This applies every file in `supabase/migrations/` that hasn't been applied yet. Expect `Applying 0001_schema.sql ... ok` and so on.
+
+```powershell
+npm run seed
+```
+This reads `data/Attendee_Dataset.xlsx`, copies every sheet into the `raw_*` tables, then builds the cleaned working tables. It prints a table of counts. These must match:
+
+| Table | raw | working |
+|---|---|---|
+| daily_marketing | 483 | 481 |
+| people | 3685 | 3685 |
+| interactions | 11650 | 11650 |
+| registrations | 2840 | 2840 |
+| registration_history | 5911 | 5907 |
+| checkins | 3390 | 3370 |
+
+and people by type: external 3625, internal 40, staff 10, test 10.
+
+```powershell
+npm test
+```
+With `DATABASE_URL` set, the database tests run too (none skipped).
+
+Re-running `npm run seed` is safe: it rebuilds the data and keeps your tasks.
+
+**Fallback (if `npm run db:migrate` can't connect):** open Supabase → **SQL Editor** → **New query**, paste the contents of each file in `supabase/migrations/` **in order** (0001, 0002, ...), and click **Run** for each. (The Supabase CLI also works: `npx supabase link` then `npx supabase db push`.) The seed still needs `DATABASE_URL`.
 
 ## 5. Gemini API key (the AI analyst)
 
@@ -61,7 +101,7 @@ npm install
 ```powershell
 npm run dev
 ```
-Open http://localhost:3000. Right now you should see a header with the page links and a card that says **"Scaffold is running"**. (The other links show a 404 page until their milestones are built.)
+Open http://localhost:3000. You should see a header with the page links. **Data** (http://localhost:3000/data) shows row counts, duplicates ignored, excluded people and the searchable field guide. Other links show a 404 page until their milestones are built.
 
 Useful commands:
 
@@ -71,6 +111,8 @@ Useful commands:
 | `npm test` | Runs the unit tests |
 | `npm run lint` | Checks code style |
 | `npm run typecheck` | Checks TypeScript types |
+| `npm run db:migrate` | Applies new database migrations |
+| `npm run seed` | Reloads the original dataset (keeps tasks) |
 
 ## 7. Deploy to Vercel
 
@@ -82,4 +124,7 @@ Useful commands:
 |---|---|
 | `node` is not recognised | Close and reopen PowerShell after installing Node.js. |
 | "Missing or invalid environment variables" | `.env.local` is missing a value or has a typo in the name. Compare it with `.env.example`. |
+| `npm run db:migrate` says "DATABASE_URL is not set" | Step 3: the line is missing from `.env.local`, or the file isn't saved. |
+| "password authentication failed" | The password in `DATABASE_URL` is wrong, or `[YOUR-PASSWORD]` (with brackets) is still in it. |
+| Seed counts don't match the table in step 4 | Don't edit anything. Note the numbers and ask. |
 | Supabase project "paused" | Free projects pause after a week of no use. Open the Supabase dashboard and click **Restore project**. |
