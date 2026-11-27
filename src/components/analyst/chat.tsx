@@ -94,7 +94,7 @@ export function AnalystChat({ compact = false }: { compact?: boolean }) {
   }, []);
 
   useEffect(() => {
-    bottom.current?.scrollIntoView({ block: "end" });
+    bottom.current?.scrollIntoView({ block: "end", behavior: "smooth" });
   }, [msgs]);
 
   const send = useCallback(
@@ -194,7 +194,7 @@ export function AnalystChat({ compact = false }: { compact?: boolean }) {
             </p>
             <div className="flex flex-wrap gap-2">
               {SUGGESTIONS.map((s) => (
-                <button key={s} type="button" onClick={() => send(s)} className="rounded-full border px-3 py-1 text-xs hover:bg-muted">
+                <button key={s} type="button" onClick={() => send(s)} className="rounded-full bg-card px-3 py-1.5 text-xs ring-1 ring-foreground/10 transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary hover:text-primary-foreground hover:shadow-md active:translate-y-0">
                   {s}
                 </button>
               ))}
@@ -258,17 +258,21 @@ function Message({
   }
   if (m.role === "user") {
     return (
-      <div className="ml-auto max-w-[85%] rounded-lg bg-primary px-3 py-2 text-sm whitespace-pre-wrap text-primary-foreground">{m.text}</div>
+      <div className="msg-in ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-primary px-3.5 py-2 text-sm whitespace-pre-wrap text-primary-foreground shadow-sm">{m.text}</div>
     );
   }
   return (
-    <div className="max-w-full space-y-2 rounded-lg border bg-muted/30 px-3 py-2 text-sm">
+    <div className="msg-in max-w-full space-y-2 rounded-2xl rounded-bl-md bg-card px-3.5 py-2.5 text-sm shadow-sm ring-1 ring-foreground/8">
       <div className="flex items-center gap-1 text-xs text-muted-foreground">
         <BotIcon className="size-3.5" aria-hidden /> Growth Analyst
       </div>
       {m.streaming && !m.text && (
         <p className="flex items-center gap-2 text-muted-foreground">
-          <Loader2Icon className="size-4 animate-spin" aria-hidden />
+          <span className="typing-dots" aria-hidden>
+            <span />
+            <span />
+            <span />
+          </span>
           {m.tools.length ? `Checking the data (${m.tools.map((t) => t.name).join(", ")})…` : "Thinking…"}
         </p>
       )}

@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import type { Content, Part } from "@google/genai";
 import { z } from "zod";
 import { getDb } from "@/lib/db/server";
-import { friendlyError, geminiConfigured, getAi, withGemini } from "@/lib/ai/gemini";
+import { friendlyError, geminiConfigured, getAi, statusOf, withGemini } from "@/lib/ai/gemini";
 import { buildSystemPrompt } from "@/lib/ai/prompt";
 import { runTool, TOOL_DECLARATIONS, type ToolContext } from "@/lib/ai/tools";
 import { clampSnapshot } from "@/lib/metrics/dates";
@@ -38,6 +38,8 @@ const DATA_TABLES = new Set(["daily_marketing", "campaigns", "targets", "registr
 const TOOL_BUDGET_MS = 20_000;
 const HARD_LIMIT_MS = 55_000;
 const HISTORY_MESSAGES = 16;
+// Models that rejected thinkingLevel (remembered per server instance).
+const noLowThinking = new Set<string>();
 
 // Simple in-memory rate limit per IP (protects the free Gemini quota on a public demo).
 const hits = new Map<string, number[]>();
@@ -189,17 +191,28 @@ export async function POST(req: Request) {
           } else {
             await withGemini(async (model, signal) => {
               parts.length = 0;
-              const res = await getAi().models.generateContentStream({
-                model,
-                contents,
-                config: {
-                  systemInstruction,
-                  temperature: 0.2,
-                  abortSignal: signal,
-                  tools: [{ functionDeclarations: TOOL_DECLARATIONS as unknown as never[] }],
-                  toolConfig: forceAnswer ? { functionCallingConfig: { mode: "NONE" as never } } : undefined,
-                },
-              });
+              const request = (thinking: boolean) =>
+                getAi().models.generateContentStream({
+                  model,
+                  contents,
+                  config: {
+                    systemInstruction,
+                    temperature: 0.2,
+                    abortSignal: signal,
+                    // Low thinking: answers start in ~1 s instead of 5–20 s; the facts are pre-loaded.
+                    ...(thinking && !noLowThinking.has(model) ? { thinkingConfig: { thinkingLevel: "LOW" as never } } : {}),
+                    tools: [{ functionDeclarations: TOOL_DECLARATIONS as unknown as never[] }],
+                    toolConfig: forceAnswer ? { functionCallingConfig: { mode: "NONE" as never } } : undefined,
+                  },
+                });
+              let res;
+              try {
+                res = await request(true);
+              } catch (e) {
+                if (statusOf(e) !== 400 || noLowThinking.has(model)) throw e;
+                noLowThinking.add(model); // this model doesn't accept a thinking level
+                res = await request(false);
+              }
               for await (const chunk of res) {
                 for (const p of chunk.candidates?.[0]?.content?.parts ?? []) {
                   parts.push(p);

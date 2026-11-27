@@ -34,7 +34,7 @@ export function AnalystLauncher() {
         <aside
           role="dialog"
           aria-label="AI Growth Analyst"
-          className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l bg-background shadow-2xl"
+          className="panel-in fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l bg-background shadow-2xl"
         >
           <div className="flex items-center justify-between bg-foreground px-4 py-3 text-background [&_a:hover]:bg-background/10 [&_button:hover]:bg-background/10">
             <span className="flex items-center gap-2 font-mono text-[0.75rem] tracking-[0.14em] uppercase">

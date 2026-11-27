@@ -219,3 +219,52 @@ body {
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
+
+/* ---------- Motion: quick, subtle, and off for reduced-motion users ---------- */
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes slide-in-right {
+  from { transform: translateX(100%); }
+  to { transform: none; }
+}
+@keyframes dot-bounce {
+  0%, 80%, 100% { transform: translateY(0); opacity: 0.35; }
+  40% { transform: translateY(-4px); opacity: 1; }
+}
+@keyframes shimmer {
+  from { background-position: -200% 0; }
+  to { background-position: 200% 0; }
+}
+@layer components {
+  /* Page content fades up on every navigation; cards follow in a short stagger. */
+  .page-enter > * > * { animation: rise-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .page-enter > * > *:nth-child(2) { animation-delay: 0.05s; }
+  .page-enter > * > *:nth-child(3) { animation-delay: 0.1s; }
+  .page-enter > * > *:nth-child(4) { animation-delay: 0.15s; }
+  .page-enter > * > *:nth-child(n + 5) { animation-delay: 0.2s; }
+  .msg-in { animation: rise-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .panel-in { animation: slide-in-right 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .typing-dots { display: inline-flex; gap: 3px; }
+  .typing-dots > span {
+    width: 6px; height: 6px; border-radius: 9999px; background: var(--primary);
+    animation: dot-bounce 1s infinite ease-in-out;
+  }
+  .typing-dots > span:nth-child(2) { animation-delay: 0.15s; }
+  .typing-dots > span:nth-child(3) { animation-delay: 0.3s; }
+  .skeleton {
+    border-radius: 1rem;
+    background: linear-gradient(90deg, oklch(0.94 0.01 310) 25%, oklch(0.97 0.008 310) 50%, oklch(0.94 0.01 310) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s linear infinite;
+  }
+}
+[data-slot="card"] { transition: transform 0.25s ease, box-shadow 0.25s ease; }
+[data-slot="card"]:hover { transform: translateY(-2px); box-shadow: 0 12px 32px -16px oklch(0.4 0.1 290 / 0.35); }
+a, button, select, input { transition-property: color, background-color, box-shadow, transform, opacity; transition-duration: 0.18s; }
+button:active:not(:disabled) { transform: scale(0.97); }
+@media (prefers-reduced-motion: reduce) {
+  .page-enter > * > *, .msg-in, .panel-in, .typing-dots > span, .skeleton { animation: none !important; }
+  [data-slot="card"]:hover, button:active:not(:disabled) { transform: none; }
+}

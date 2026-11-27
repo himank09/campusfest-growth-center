@@ -1,5 +1,4 @@
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 
 export function NotConfigured() {
   return (
@@ -32,13 +31,13 @@ export function PageError({ error }: { error: unknown }) {
 export function PageSkeleton() {
   return (
     <div className="space-y-4" aria-busy="true" aria-label="Loading">
-      <Skeleton className="h-8 w-48" />
+      <div className="skeleton h-44 rounded-3xl" />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-40" />
+          <div key={i} className="skeleton h-40" />
         ))}
       </div>
-      <Skeleton className="h-72" />
+      <div className="skeleton h-72" />
     </div>
   );
 }
