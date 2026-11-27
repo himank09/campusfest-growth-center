@@ -10,6 +10,7 @@ const schema = z.object({
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
   GEMINI_API_KEY: z.string().optional().default(""),
   GEMINI_MODEL: z.string().optional().default(""),
+  GEMINI_FALLBACK_MODELS: z.string().optional().default(""),
   APP_PASSWORD: z.string().optional().default(""),
 });
 

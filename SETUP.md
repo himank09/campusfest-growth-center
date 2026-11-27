@@ -1,6 +1,6 @@
 # Setup guide (beginner-friendly)
 
-> **Draft.** Steps 1–4 and 6 are ready now. The rest is filled in as each milestone lands.
+> **Draft.** Steps 1–6 are ready now. The rest is filled in as each milestone lands.
 
 You need about 20 minutes. You will create two free accounts (Supabase, and later Google AI Studio and Vercel) and put their keys into one local file, `.env.local`. **Keys never go into chat, into Git, or into any file other than `.env.local` (and later, Vercel's settings page).**
 
@@ -93,7 +93,25 @@ Re-running `npm run seed` is safe: it rebuilds the data and keeps your tasks.
 
 ## 5. Gemini API key (the AI analyst)
 
-*Coming in milestone 7.*
+1. Go to https://aistudio.google.com → sign in with Google → **Get API key** → **Create API key** → copy it.
+2. In `.env.local`: paste it after `GEMINI_API_KEY=`.
+3. Set the model and fallbacks (these are names, not secrets):
+   ```
+   GEMINI_MODEL=gemini-3.5-flash
+   GEMINI_FALLBACK_MODELS=gemini-3.8-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite
+   ```
+   The app tries the main model first and moves to the next one when a model is overloaded or out of quota.
+4. **How to check current model names:** Google AI Studio → the model picker shows the names (e.g. "Gemini 3.5 Flash" = `gemini-3.5-flash`), or see https://ai.google.dev/gemini-api/docs/models. Model names change over time; Flash models are fast and cheap.
+
+### Free tier vs billing (important)
+
+On the **free tier, each model allows only about 20 requests per day**, and one chatbot answer uses 2–4 requests (the model calls data tools, then answers). That's enough to try it, not enough to evaluate it or for graders. To lift the limit:
+
+1. https://aistudio.google.com → **Settings** (or the key's project) → **Billing** → **Set up billing** / **Upgrade** to the paid tier, and add a payment method in Google Cloud.
+2. Optional but recommended: in Google Cloud Console → **Billing → Budgets & alerts** → create a budget (e.g. ₹500) with email alerts.
+3. Nothing changes in the code or `.env.local`: the same key simply gets higher limits.
+
+Cost: Flash models cost a small fraction of a rupee per question; a full evaluation run (~35 questions) costs well under ₹10.
 
 ## 6. Run the app locally
 
@@ -115,6 +133,7 @@ Useful commands:
 | `npm run typecheck` | Checks TypeScript types |
 | `npm run db:migrate` | Applies new database migrations |
 | `npm run seed` | Reloads the original dataset (keeps tasks) |
+| `npm run eval:chat` | Runs the chatbot evaluation against the running app (needs `npm run dev` and a Gemini key) |
 
 ## 7. Deploy to Vercel
 
@@ -129,4 +148,6 @@ Useful commands:
 | `npm run db:migrate` says "DATABASE_URL is not set" | Step 3: the line is missing from `.env.local`, or the file isn't saved. |
 | "password authentication failed" | The password in `DATABASE_URL` is wrong, or `[YOUR-PASSWORD]` (with brackets) is still in it. |
 | Seed counts don't match the table in step 4 | Don't edit anything. Note the numbers and ask. |
+| Analyst says "Today's free Gemini quota is used up" | Free tier is ~20 requests/model/day. Wait until it resets (around 13:30 IST) or enable billing (step 5). Dashboards keep working. |
+| Analyst says the model is overloaded | Google's servers are busy; retry. The app already falls back to the other models in `GEMINI_FALLBACK_MODELS`. |
 | Supabase project "paused" | Free projects pause after a week of no use. Open the Supabase dashboard and click **Restore project**. |
