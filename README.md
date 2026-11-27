@@ -30,11 +30,11 @@ A working **Growth Center** for the (fictional, synthetic) CampusFest 2025 atten
 
 | Measure | Diagnose |
 |---|---|
-| ![Measure](docs/screenshots/measure.png) | ![Diagnose](docs/screenshots/diagnose.png) |
+| ![Measure](docs/screenshots/measure.png?v=2) | ![Diagnose](docs/screenshots/diagnose.png?v=2) |
 | **Decide** | **AI Analyst** |
-| ![Decide](docs/screenshots/decide.png) | ![Analyst](docs/screenshots/analyst.png) |
+| ![Decide](docs/screenshots/decide.png?v=2) | ![Analyst](docs/screenshots/analyst.png?v=2) |
 | **Campaign detail** | **Data** |
-| ![Campaign detail](docs/screenshots/campaign-detail.png) | ![Data](docs/screenshots/data.png) |
+| ![Campaign detail](docs/screenshots/campaign-detail.png?v=2) | ![Data](docs/screenshots/data.png?v=2) |
 
 ## 3. Research and approach
 
