@@ -47,7 +47,7 @@ export function isRetryable(e: unknown): boolean {
 //   daily free-tier quota used up → skip until midnight Pacific (≈ 12:30–13:30 IST) / 6 h,
 //   overloaded (503) or rate-limited (429/min) → skip for 2 minutes.
 const cooldownUntil = new Map<string, number>();
-const CALL_TIMEOUT_MS = 20_000;
+const CALL_TIMEOUT_MS = 12_000;
 
 /** Runs `fn(model, signal)` with model fallback, one retry per model, and a per-call timeout. */
 export async function withGemini<T>(fn: (model: string, signal: AbortSignal) => Promise<T>): Promise<T> {

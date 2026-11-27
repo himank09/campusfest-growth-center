@@ -97,8 +97,8 @@ Re-running `npm run seed` is safe: it rebuilds the data and keeps your tasks.
 2. In `.env.local`: paste it after `GEMINI_API_KEY=`.
 3. Set the model and fallbacks (these are names, not secrets):
    ```
-   GEMINI_MODEL=gemini-3.5-flash
-   GEMINI_FALLBACK_MODELS=gemini-3.8-flash,gemini-3.7-flash,gemini-3.6-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite
+   GEMINI_MODEL=gemini-3.5-flash-lite
+   GEMINI_FALLBACK_MODELS=gemini-3.1-flash-lite,gemini-3.5-flash,gemini-3.8-flash,gemini-3.7-flash,gemini-3.6-flash
    ```
    The app tries the main model first and moves to the next one when a model is overloaded or out of quota.
 4. **How to check current model names:** Google AI Studio → the model picker shows the names (e.g. "Gemini 3.5 Flash" = `gemini-3.5-flash`), or see https://ai.google.dev/gemini-api/docs/models. Model names change over time; Flash models are fast and cheap.
