@@ -2,7 +2,8 @@
 
 A working **Growth Center** for the (fictional, synthetic) CampusFest 2025 attendee-growth campaign: an analytics dashboard, a campaign and task management tool, and an embedded **AI Growth Analyst** that answers only from the product's data, recommends actions with evidence, and turns them into tracked tasks after the user confirms. Built for Part 2 of the RISA Labs Growth APM take-home (Challenge A).
 
-- **Live app:** LIVE_URL_PLACEHOLDER
+- **Live app:** https://campusfest-growth-center-kappa.vercel.app (health check: [/api/health](https://campusfest-growth-center-kappa.vercel.app/api/health))
+- **Code:** https://github.com/himank09/campusfest-growth-center
 - **Setup guide (beginner, click by click):** [SETUP.md](SETUP.md)
 - **Every implementation decision and why:** [DECISIONS.md](DECISIONS.md)
 - **Chatbot evaluation answers:** [tests/chatbot/results.md](tests/chatbot/results.md)
@@ -209,6 +210,8 @@ Run: 2026-11-27T08:35:07.097Z · model: gemini-3.5-flash · base: http://localho
 | 28 | After reset: golden values | ✅ pass | 36.4s | get_overview (pre-loaded), compare_campaigns (pre-loaded), get_attendance_detail (pre-loaded), get_overview |  |
 
 Getting here took several rounds. Each failure was read and fixed at its cause (details in DECISIONS.md #57–#63): pre-loading facts for a date named in the question; correct rounding via `calculate`; exact "data not available" statements; server-added edit notes; ready-formatted rupee strings; a pre-loaded simulation so expected effects are computed, not estimated. Where an answer was right but worded differently, the checker was widened (e.g. 55.47% vs 55.5%, or 2,800 as the 28 Feb *goal*). Tests 26 and 27 are covered at the metric level in `tests/integration/changed-data.test.ts`.
+
+**On the deployed site** (Vercel, free-tier Gemini), a 19-question sample (grounded numbers, diagnosis, the full confirm-to-task workflow, rejection, every "data can't answer" case, off-topic) passed **19/19**, with answers in 2–5 s: [docs/eval-live-sample.md](docs/eval-live-sample.md). The changed-data questions (24, 25, 28) were not run against production because they edit the live data.
 
 ## 11. Architecture
 
