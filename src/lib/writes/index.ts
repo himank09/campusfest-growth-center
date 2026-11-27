@@ -301,3 +301,16 @@ export async function resetToOriginal(keepTasks: boolean, o: Opts): Promise<Writ
   if (error) return { ok: false, error: error.message };
   return { ok: true, row: data };
 }
+
+// ─────────────────────────────── DECISION RULES ───────────────────────────────
+
+export async function updateDecisionRule(input: unknown, o: Opts): Promise<WriteResult> {
+  const p = AssumptionUpdate.safeParse(input); // same shape: { key, value }
+  if (!p.success) return validationError(p.error);
+  const db = o.db ?? getDb();
+  const { data } = await db.from("decision_rules").select("key").eq("key", p.data.key).maybeSingle();
+  if (!data) return { ok: false, error: "Unknown rule." };
+  if (p.data.value < 0 || p.data.value > 1000)
+    return { ok: false, error: "Please fix the highlighted fields.", fieldErrors: { value: "Enter a value between 0 and 1000" } };
+  return write("decision_rules", "update", p.data.key, { value: p.data.value, updated_by: o.actor }, o);
+}

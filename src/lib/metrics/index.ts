@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getDb } from "@/lib/db/server";
 import { snapshotTs } from "./dates";
+import { decide, rulesFromRows } from "./decide";
 import type {
   Attendance,
   CampaignMetrics,
@@ -96,4 +97,22 @@ export async function getTeamMembers(db = getDb()): Promise<{ owner_id: string; 
   const { data, error } = await db.from("team_members").select("owner_id, name, active").order("owner_id");
   if (error) throw new Error(`team_members read failed: ${error.message}`);
   return data ?? [];
+}
+
+export async function getDecisionRules(db = getDb()) {
+  const { data, error } = await db.from("decision_rules").select("*").order("key");
+  if (error) throw new Error(`decision_rules read failed: ${error.message}`);
+  return (data ?? []).map((r) => ({ ...r, value: Number(r.value) })) as {
+    key: string;
+    value: number;
+    description: string;
+    updated_by: string | null;
+    updated_at: string;
+  }[];
+}
+
+/** Scale/Change/Stop/Watch calls at a snapshot, using the editable rules. Shared by Decide and the chatbot. */
+export async function getDecisions(date: string, db = getDb()) {
+  const [m, rules] = await Promise.all([getCampaignMetrics(date, db), getDecisionRules(db)]);
+  return { metrics: m, context: decide(m.rows, m.totals, rulesFromRows(rules)), rules };
 }

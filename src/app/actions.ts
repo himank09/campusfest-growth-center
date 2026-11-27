@@ -85,3 +85,7 @@ export async function resetToOriginalAction(keepTasks: boolean, confirmation: st
   if (confirmation !== "RESET") return { ok: false, error: 'Type RESET to confirm.' } as WriteResult;
   return run((a) => w.resetToOriginal(keepTasks, { actor: a }));
 }
+
+export async function updateDecisionRuleAction(input: unknown) {
+  return run((a) => w.updateDecisionRule(input, { actor: a }));
+}
