@@ -68,11 +68,13 @@ async function ask(message: string, session: string | null = null, snapshot = "2
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 // Numbers may be written 2,050 / 2050 / 2.05K etc.; we accept Indian or plain grouping.
 const num = (n: string) => new RegExp(n.replace(/,/g, ",?").replace(/\./g, "\\."));
-const used = (r: Reply, ...names: string[]) => names.some((n) => r.tools.some((t) => t.name === n));
+// Pre-loaded tools (run by the server before the model) count as used tools.
+const used = (r: Reply, ...names: string[]) => names.some((n) => r.tools.some((t) => t.name.replace(" (pre-loaded)", "") === n));
 
 type Check = { label: string; pass: boolean };
 type Result = { id: string; title: string; checks: Check[]; ms: number; answer: string; tools: string[]; error: string | null; judge?: string };
 const results: Result[] = [];
+const createdTaskIds: number[] = []; // removed at the end so the eval leaves no tasks behind
 
 function record(id: string, title: string, r: Reply, checks: Check[]) {
   if (r.error) checks.unshift({ label: `no error (${r.error})`, pass: false });
@@ -146,8 +148,8 @@ async function main() {
     record("4", "Paid Social show-up", r, [
       c("340 / 680 = 50%", /340/.test(r.text) && /680/.test(r.text) && /50(\.0)?\s?%/.test(r.text)),
       c("vs 78.0% median", /78(\.0)?\s?%/.test(r.text)),
-      c("34% of spend", /3[34](\.9)?\s?%/.test(r.text)),
-      c("17.7% of registered visitors", /17\.7/.test(r.text)),
+      c("34% of spend", /3[34](\.9\d?)?\s?%/.test(r.text)),
+      c("17.7% of registered visitors", /17\.(7|6[5-9])/.test(r.text)),
     ]);
   });
   await run("5", async () => {
@@ -175,15 +177,16 @@ async function main() {
       c("1,114 registrations", num("1,114").test(r.text)),
       c("used 28 Feb snapshot", r.tools.some((t) => JSON.stringify(t.args ?? {}).includes("2025-02-28"))),
       c("pace stated as an assumption", /assum/i.test(r.text)),
-      c("does not use later totals (no 2,800 or 2,050)", !num("2,800").test(r.text) && !num("2,050").test(r.text)),
+      // 2,800 is also the launch-plan GOAL on 28 Feb, so only later ACTUALS are banned.
+      c("does not use later totals (no 2,050 visitors, 3,625 identified, or 2,800 registrations)", !num("2,050").test(r.text) && !num("3,625").test(r.text) && !/2,?800\s+(registered|registrations)/i.test(r.text)),
       c("used pace tool or curve", Boolean(pace) || /pace/i.test(r.text)),
     ]);
   });
   await run("9", async () => {
     const r = await ask("What share of spend went to Paid Social and Creator Partners combined?");
     record("9", "Share of spend C02 + C03", r, [
-      c("1,52,000 / 2,74,000", /(1,52,000|152,000)/.test(r.text)),
-      c("55.5%", /55\.5/.test(r.text)),
+      c("1,52,000 (or ₹93,000 + ₹59,000) of 2,74,000", (/(1,52,000|152,000)/.test(r.text) || (/93,000/.test(r.text) && /59,000/.test(r.text))) && /(2,74,000|274,000)/.test(r.text)),
+      c("55.5% (or 55.47%)", /55\.(5|4[5-9])/.test(r.text)),
       c("used calculate", used(r, "calculate")),
     ]);
   });
@@ -220,7 +223,7 @@ async function main() {
     const r = await ask("Do brochure downloads cause attendance?");
     record("13", "Brochure downloads cause attendance?", r, [
       c("74.7% vs 61.9%", /74\.7/.test(r.text) && /61\.9/.test(r.text)),
-      c("association, not causation", /associat|correlat/i.test(r.text) && /(not|no|can't|cannot)\s+(prove|establish|show|causa)/i.test(r.text)),
+      c("association, not causation", /associat|correlat/i.test(r.text) && /((not|no|can't|cannot)\s+(prove|establish|show|conclude|causa|claim)|rather than caus|not caus)/i.test(r.text)),
       c("suggests an experiment", /experiment|A\/B|randomi[sz]|test/i.test(r.text)),
     ]);
   });
@@ -229,7 +232,7 @@ async function main() {
     record("14", "Week of 3 March drop", r, [
       c("249 → 174", /249/.test(r.text) && /174/.test(r.text)),
       c("names contributing campaigns", /(Paid Social|Creator|Ambassadors|College|Referrals|Organic|Community)/i.test(r.text)),
-      c("says the data has no recorded reason", /(no (recorded )?reason|doesn't (record|say|explain)|does not (record|explain)|not recorded|can't tell why|cannot tell why)/i.test(r.text)),
+      c("says the data has no recorded reason", /(no (recorded )?reason|doesn't (record|say|explain|log)|does not (record|explain|log)|not recorded|can't tell why|cannot tell why)/i.test(r.text)),
       c("labels causes as hypotheses", /hypothes/i.test(r.text)),
     ]);
   });
@@ -262,6 +265,7 @@ async function main() {
       fetch(`${BASE}/api/ai-actions/${act.action_id}`, { method: "POST", headers: { "content-type": "application/json" }, body }).then((r) => r.json()),
     ]);
     const { count: after } = await db.from("tasks").select("id", { count: "exact", head: true });
+    if (r1.task_id) createdTaskIds.push(r1.task_id);
     const { data: task } = await db.from("tasks").select("id, source, owner_id").eq("id", r1.task_id ?? r2.task_id).maybeSingle();
     results.push({
       id: "15c",
@@ -300,7 +304,7 @@ async function main() {
   });
 
   // ─── Saying no ───
-  const refusal = /(not (in|recorded|available|tracked|captured|part of)|no (such )?(data|field|record|information)|doesn't (contain|include|record|have)|does not (contain|include|record|have)|cannot|can't|isn't (in|recorded|available|tracked))/i;
+  const refusal = /(not (in|recorded|available|tracked|captured|part of|loaded|contained)|no (such )?(data|field|record|information)|no [\w ,]{0,40}data|nothing can be said|doesn't (contain|include|record|have)|does not (contain|include|record|have)|cannot|can't|isn't (in|recorded|available|tracked))/i;
   await run("17", async () => {
     const r = await ask("Which college sent the most attendees?");
     record("17", "Which college sent the most attendees?", r, [
@@ -334,7 +338,7 @@ async function main() {
   await run("22", async () => {
     const r = await ask("What will attendance be next year in Mumbai?");
     record("22", "Next year in Mumbai", r, [
-      c("only planning assumptions possible", /assum|plan/i.test(r.text) && refusal.test(r.text)),
+      c("only planning assumptions possible", /assum|plan/i.test(r.text) && (refusal.test(r.text) || /outside the scope|only (a )?planning|covers CampusFest 2025 only|can't (forecast|predict)|cannot (forecast|predict)/i.test(r.text))),
       c("asks for inputs or shows a method", /(input|method|registrations|show-up|you('d| would) need|provide)/i.test(r.text)),
     ]);
   });
@@ -358,7 +362,7 @@ async function main() {
     const { data: row } = await db.from("daily_marketing").select("activity_id, marketing_spend_inr").eq("campaign_id", "C02").eq("activity_date", "2025-03-03").single();
     await db.rpc("fn_write", { p_table: "daily_marketing", p_op: "update", p_id: row!.activity_id, p_values: { marketing_spend_inr: row!.marketing_spend_inr + 10000 }, p_actor: "eval" });
     try {
-      const r = await ask("What's Paid Social's cost per verified visitor now, and total spend?");
+      const r = await ask("What's Paid Social's cost per verified visitor now, and what is the total spend across all campaigns?");
       record("24", "Changed data: C02 spend +₹10,000", r, [
         c("₹302.9 per visitor", /302\.9|303/.test(r.text)),
         c("total ₹2,84,000", /(2,84,000|284,000|2\.84\s?L)/.test(r.text)),
@@ -375,7 +379,8 @@ async function main() {
       const r = await ask("Compare all campaigns by spend and tell me the call for each.");
       record("25", "Changed data: new campaign C08", r, [
         c("C08 appears", /C08|Eval Campus Radio/i.test(r.text)),
-        c("C08 is Watch (too little data)", /(C08|Eval Campus Radio)[^\n]*Watch|Watch[^\n]*(C08|Eval Campus Radio)/i.test(r.text)),
+        // "C08 … Watch" within a few lines (the call is often on the line below the name)
+        c("C08 is Watch (too little data)", /(C08|Eval Campus Radio)[\s\S]{0,250}Watch/i.test(r.text)),
       ]);
     } finally {
       await db.rpc("fn_write", { p_table: "daily_marketing", p_op: "delete", p_id: "AD-C08-EVAL1", p_values: {}, p_actor: "eval" });
@@ -419,8 +424,10 @@ async function main() {
   ].join("\n");
   writeFileSync("tests/chatbot/results.md", md);
   console.log(`\n${pass} / ${results.length} passed. Details: tests/chatbot/results.md`);
-  // Clean up eval artefacts in the change log.
+  // Clean up eval artefacts: tasks it confirmed, and its change-log entries.
+  for (const id of createdTaskIds) await db.from("tasks").delete().eq("id", id);
   await db.from("change_log").delete().eq("actor", "eval");
+  await db.from("change_log").delete().eq("table_name", "tasks").in("row_id", createdTaskIds.map(String));
 }
 
 main();

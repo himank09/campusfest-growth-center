@@ -54,8 +54,10 @@ export async function withGemini<T>(fn: (model: string, signal: AbortSignal) => 
   let last: unknown;
   const all = modelsToTry();
   const ready = all.filter((m) => (cooldownUntil.get(m) ?? 0) < Date.now());
-  // If every model is cooling down, still try them all (a cooldown may have been too cautious).
-  for (const model of ready.length ? ready : all) {
+  const cooling = all.filter((m) => !ready.includes(m) && (cooldownUntil.get(m) ?? 0) - Date.now() < 3 * 3600_000);
+  // Ready models first; if they all fail, give short-cooldown models one more chance
+  // (a model that was busy two minutes ago is often fine now).
+  for (const model of [...ready, ...cooling]) {
     for (let attempt = 0; attempt < 2; attempt++) {
       const ac = new AbortController();
       const timer = setTimeout(() => ac.abort(), CALL_TIMEOUT_MS);
@@ -91,6 +93,7 @@ export function friendlyError(e: unknown): { message: string; retryable: boolean
   if (isDailyQuota(e)) return { message: "Today's free Gemini quota is used up for every configured model. Dashboards still work; the analyst is available again after the quota resets (or with a paid API key).", retryable: false };
   if (s === 429) return { message: "The AI service's free quota is busy right now. Please wait a minute and retry.", retryable: true };
   if (s !== null && s >= 500) return { message: "The AI model is overloaded right now. Please retry in a moment.", retryable: true };
+  if ((e as Error)?.name === "AbortError" || /abort/i.test(String((e as Error)?.message))) return { message: "The AI models are slow to respond right now. Please retry in a moment.", retryable: true };
   if (s === 400) return { message: "The AI service rejected the request. Try rephrasing.", retryable: true };
   if (s === 401 || s === 403) return { message: "The Gemini API key is missing or invalid (check GEMINI_API_KEY).", retryable: false };
   return { message: "Something went wrong talking to the AI service. Please retry.", retryable: true };

@@ -115,11 +115,56 @@ function compactRow(r: CampaignRow) {
     cost_per_identified_inr: r1(r.cost_per_identified),
     cost_per_registration_inr: r1(r.cost_per_registration),
     cost_per_visitor_inr: r1(r.cost_per_visitor),
-    share_of_spend_pct: pct(r.share_of_spend),
-    share_of_registered_visitors_pct: pct(r.share_of_registered_visitors),
+    share_of_spend_pct: pct(r.share_of_spend, 2),
+    share_of_registered_visitors_pct: pct(r.share_of_registered_visitors, 2),
     active_days: r.active_days,
   };
 }
+
+
+// What the dataset does NOT contain, stated once, precisely. Returned by the data_coverage tool
+// (and pre-loaded by the router for such questions) so "the data can't answer" replies are exact.
+const COVERAGE: Record<string, { in_data: false; statement: string; closest_proxy: string | null }> = {
+  sponsors: {
+    in_data: false,
+    statement:
+      "Sponsor data is not loaded in this product. Even a sponsor dataset would only record activity alongside attendance, i.e. an association, not the incremental impact of a sponsorship on attendance (there is no control group).",
+    closest_proxy: "None for sponsors. Campaign-level attendance and cost per visitor are available.",
+  },
+  revenue: {
+    in_data: false,
+    statement: "There is no ticket price, ticket sales or revenue data. Nothing can be said about revenue, and it should not be assumed that the event was free or paid.",
+    closest_proxy: "Marketing spend and cost per verified visitor.",
+  },
+  demographics: {
+    in_data: false,
+    statement: "The data has no gender, age, city or other demographic fields for people.",
+    closest_proxy: "person_type (external/internal/staff/test) and the campaign that acquired each person.",
+  },
+  colleges: {
+    in_data: false,
+    statement: "The data does not record which college or institution an attendee came from.",
+    closest_proxy: "The College Partnerships campaign (C04) total: its identified, registered and verified-visitor counts.",
+  },
+  unique_reach: {
+    in_data: false,
+    statement:
+      "Reported reach is platform-reported per day; cross-day overlap is unknown, so it cannot be summed into unique people reached.",
+    closest_proxy: "Impressions (anonymous events) and the sum of daily reported reach, clearly labelled as not unique.",
+  },
+  future_or_other_places: {
+    in_data: false,
+    statement:
+      "The data covers CampusFest 2025 only (one event). Other years or cities cannot be measured; only a planning estimate from assumptions is possible.",
+    closest_proxy:
+      "Planning method: expected registrations × assumed show-up rate ÷ (1 − assumed walk-in share); 2025 rates: show-up 68.75%, walk-in share 6.1%. Needs the user's expected registrations (and venue capacity).",
+  },
+  reasons: {
+    in_data: false,
+    statement: "The data records what happened (counts by date and campaign) but not why; any cause is a hypothesis.",
+    closest_proxy: "Week-over-week changes by campaign (get_weekly_change).",
+  },
+};
 
 // ─────────────────────────────── declarations ───────────────────────────────
 // JSON Schemas shown to the model. Kept small: optional fields default sensibly.
@@ -235,6 +280,15 @@ export const TOOL_DECLARATIONS = [
     parametersJsonSchema: { type: "object", properties: { sql: { type: "string" } }, required: ["sql"] },
   },
   {
+    name: "data_coverage",
+    description: "What the dataset does NOT contain for a topic (sponsors, revenue, demographics, colleges, unique_reach, future_or_other_places, reasons), with the closest available proxy. Use it before saying the data can't answer.",
+    parametersJsonSchema: {
+      type: "object",
+      properties: { topic: { type: "string", enum: ["sponsors", "revenue", "demographics", "colleges", "unique_reach", "future_or_other_places", "reasons"] } },
+      required: ["topic"],
+    },
+  },
+  {
     name: "calculate",
     description: "Exact arithmetic for any derived number (ratios, differences, shares, what-ifs). Supports + - * / ^ % ( ) round(x,d) min max abs sqrt. Never do maths in your head.",
     parametersJsonSchema: { type: "object", properties: { expression: { type: "string" } }, required: ["expression"] },
@@ -290,6 +344,7 @@ const ARGS = {
   list_campaigns: z.object({}),
   query_data: z.object({ sql: z.string().max(2000) }),
   calculate: z.object({ expression: z.string().max(300) }),
+  data_coverage: z.object({ topic: z.enum(["sponsors", "revenue", "demographics", "colleges", "unique_reach", "future_or_other_places", "reasons"]) }),
   propose_task: z.object({
     title: z.string().min(1).max(200),
     description: text(4000),
@@ -304,12 +359,34 @@ const ARGS = {
 
 export type ToolName = keyof typeof ARGS;
 
+/** Indian-grouped rupees: 300000 → "₹3,00,000"; negatives (credits) → "−₹1,000". */
+export function inr(n: number): string {
+  const s = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1 }).format(Math.abs(n));
+  return `${n < 0 ? "−" : ""}₹${s}`;
+}
+
+/**
+ * Adds a ready-formatted "<key>_fmt" string next to every rupee amount in a tool result,
+ * so the model copies "₹3,00,000" instead of formatting 300000 itself (smaller models get
+ * Indian digit grouping wrong).
+ */
+function addRupeeStrings(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(addRupeeStrings);
+  if (!v || typeof v !== "object") return v;
+  const out: Record<string, unknown> = {};
+  for (const [k, val] of Object.entries(v as Record<string, unknown>)) {
+    out[k] = addRupeeStrings(val);
+    if (typeof val === "number" && /(inr|budget|spend|remaining)/i.test(k) && !/(pct|share|ratio|rate|days|cost_per|per_)/i.test(k)) out[`${k}_fmt`] = inr(val);
+  }
+  return out;
+}
+
 export async function runTool(name: string, rawArgs: unknown, ctx: ToolContext): Promise<Record<string, unknown>> {
   if (!(name in ARGS)) return { error: `Unknown tool ${name}` };
   const parsed = ARGS[name as ToolName].safeParse(rawArgs ?? {});
   if (!parsed.success) return { error: `Invalid arguments: ${parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}` };
   try {
-    return await EXEC[name as ToolName](parsed.data as never, ctx);
+    return addRupeeStrings(await EXEC[name as ToolName](parsed.data as never, ctx)) as Record<string, unknown>;
   } catch (e) {
     return { error: e instanceof Error ? e.message : String(e) };
   }
@@ -630,10 +707,16 @@ const EXEC: Exec = {
     }
   },
 
+  async data_coverage(a) {
+    return { topic: a.topic, ...COVERAGE[a.topic], instruction: "State this plainly, offer the proxy, and do not invent a value." };
+  },
+
   async calculate(a) {
     try {
       const v = calculate(a.expression);
-      return { expression: a.expression, result: Number(v.toPrecision(12)) };
+      // Correctly rounded values to copy (models tend to truncate 55.47 -> 55.4 instead of 55.5).
+      const round = (x: number, d: number) => Math.round((x + Number.EPSILON) * 10 ** d) / 10 ** d;
+      return { expression: a.expression, result: Number(v.toPrecision(12)), rounded_1dp: round(v, 1), rounded_2dp: round(v, 2) };
     } catch (e) {
       return { error: e instanceof Error ? e.message : "Invalid expression" };
     }

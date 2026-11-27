@@ -8,6 +8,7 @@ import { buildSystemPrompt } from "@/lib/ai/prompt";
 import { runTool, TOOL_DECLARATIONS, type ToolContext } from "@/lib/ai/tools";
 import { clampSnapshot } from "@/lib/metrics/dates";
 import { mockModelTurn } from "@/lib/ai/mock";
+import { coverageTopics, dateInQuestion, pickPreloads } from "@/lib/ai/router";
 
 // POST /api/chat → a stream of newline-delimited JSON events:
 //   {type:"session", id}                 the chat session (created on first message)
@@ -27,6 +28,8 @@ const Body = z.object({
 });
 
 const MAX_TOOL_ROUNDS = 6;
+// Source-data tables: an edit to these changes numbers, so answers carry a note about it.
+const DATA_TABLES = new Set(["daily_marketing", "campaigns", "targets", "registration_history", "assumptions", "decision_rules"]);
 // After ~20 s of tool use the model must answer with what it has (so answers land in ~30 s);
 // an answer that has started streaming is never cut off.
 const TOOL_BUDGET_MS = 20_000;
@@ -86,7 +89,7 @@ export async function POST(req: Request) {
     db.from("chat_messages").select("role, content").eq("session_id", sessionId).in("role", ["user", "assistant", "system"]).order("id", { ascending: false }).limit(60),
     db.from("campaigns").select("campaign_id, campaign_name, channel, owner_id, archived_at").order("campaign_id"),
     db.from("team_members").select("owner_id, name").eq("active", true),
-    db.from("change_log").select("table_name, row_id, field, actor, at").order("at", { ascending: false }).limit(5),
+    db.from("change_log").select("table_name, row_id, field, actor, at").neq("table_name", "*").order("at", { ascending: false }).limit(5),
     db.from("field_guide").select("source_table, field, meaning").order("id"),
   ]);
 
@@ -105,7 +108,26 @@ export async function POST(req: Request) {
     else contents.push({ role: "user", parts: [{ text: m.role === "system" ? `[App note] ${m.content}` : m.content }] });
   }
 
+  const ctx: ToolContext = { db, snapshotDate, sessionId, actor, todayIst: todayIst() };
+  // Free-tier friendly: run the three most-used tools up front (same functions the model would
+  // call) and put their results in the prompt, so most questions need ONE model request, not 2–4.
+  // A small keyword router adds the tool a question obviously needs, so smaller models
+  // always have the right evidence in front of them (they sometimes skip tool calls).
+  const PRELOAD = pickPreloads(body.message);
+  // If the question names a date ("as of 28 Feb"), pre-load facts for THAT date, so no later
+  // number is ever in front of the model for an earlier-date question.
+  const named = dateInQuestion(body.message);
+  const preloadDate = named ? clampSnapshot(named).date : snapshotDate;
+  const preloadedResults = await Promise.all(PRELOAD.map((t) => runTool(t, { snapshot_date: preloadDate }, ctx)));
+  const preloaded: Record<string, unknown> = Object.fromEntries(PRELOAD.map((t, i) => [t, preloadedResults[i]]));
+  // Questions about data we don't have: pre-load the exact coverage statement(s).
+  for (const topic of coverageTopics(body.message)) {
+    preloaded[`data_coverage:${topic}`] = await runTool("data_coverage", { topic }, ctx);
+  }
+
   const systemInstruction = buildSystemPrompt({
+    preloaded,
+    preloadDate,
     snapshotDate,
     todayIst: todayIst(),
     page: body.page ?? "/",
@@ -115,7 +137,6 @@ export async function POST(req: Request) {
     recentEdits: edits ?? [],
     fieldGuide: guide ?? [],
   });
-  const ctx: ToolContext = { db, snapshotDate, sessionId, actor, todayIst: todayIst() };
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
@@ -125,6 +146,13 @@ export async function POST(req: Request) {
       const used: { name: string; args: unknown; result: unknown }[] = [];
       let answer = "";
       send({ type: "session", id: sessionId });
+      // Show the pre-loaded results under "Show the data used" like any other tool call.
+      for (const t of Object.keys(preloaded)) {
+        const result = preloaded[t];
+        used.push({ name: `${t} (pre-loaded)`, args: { snapshot_date: preloadDate }, result });
+        send({ type: "tool_call", name: `${t} (pre-loaded)`, args: { snapshot_date: preloadDate } });
+        send({ type: "tool_result", name: `${t} (pre-loaded)`, result });
+      }
 
       try {
         for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
@@ -191,6 +219,18 @@ export async function POST(req: Request) {
         if (!answer.trim()) {
           answer = "I couldn't produce an answer from the data for that. Could you rephrase or narrow the question?";
           send({ type: "text", delta: answer });
+        }
+        // Transparency, added by the server (not left to the model): if source data was edited
+        // in the app recently, say so under the answer.
+        const dataEdits = (edits ?? []).filter(
+          (e) => DATA_TABLES.has(e.table_name) && Date.now() - new Date(e.at).getTime() < 7 * 86_400_000,
+        );
+        if (dataEdits.length) {
+          const e = dataEdits[0];
+          const when = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(e.at));
+          const note = `\n\n_Note: the data includes edits made in the app (latest: ${e.table_name} ${e.row_id}${e.field ? ` · ${e.field}` : ""}, by ${e.actor ?? "unknown"}, ${when} IST). See Manage → Change log._`;
+          answer += note;
+          send({ type: "text", delta: note });
         }
         const { data: saved } = await db
           .from("chat_messages")
