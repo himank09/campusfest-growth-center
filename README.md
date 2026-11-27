@@ -3,7 +3,7 @@
 A working **Growth Center** for the (fictional, synthetic) CampusFest 2025 attendee-growth campaign: an analytics dashboard, a campaign and task management tool, and an embedded **AI Growth Analyst** that answers only from the product's data, recommends actions with evidence, and turns them into tracked tasks after the user confirms. Built for Part 2 of the RISA Labs Growth APM take-home (Challenge A).
 
 - **Live app:** https://campusfest-growth-center-kappa.vercel.app (health check: [/api/health](https://campusfest-growth-center-kappa.vercel.app/api/health))
-- **Code:** https://github.com/himank09/campusfest-growth-center
+- **Code:** https://github.com/himank09/campusfest-growth-center (every push to `main` deploys automatically)
 - **Setup guide (beginner, click by click):** [SETUP.md](SETUP.md)
 - **Every implementation decision and why:** [DECISIONS.md](DECISIONS.md)
 - **Chatbot evaluation answers:** [tests/chatbot/results.md](tests/chatbot/results.md)
