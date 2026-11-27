@@ -27,6 +27,9 @@ const Body = z.object({
   campaign: z.string().max(20).nullable().optional(),
 });
 
+// Allow up to 60 s on Vercel (answers normally take 3–10 s; slow model fallbacks can take longer).
+export const maxDuration = 60;
+
 const MAX_TOOL_ROUNDS = 6;
 // Source-data tables: an edit to these changes numbers, so answers carry a note about it.
 const DATA_TABLES = new Set(["daily_marketing", "campaigns", "targets", "registration_history", "assumptions", "decision_rules"]);
@@ -120,6 +123,18 @@ export async function POST(req: Request) {
   const preloadDate = named ? clampSnapshot(named).date : snapshotDate;
   const preloadedResults = await Promise.all(PRELOAD.map((t) => runTool(t, { snapshot_date: preloadDate }, ctx)));
   const preloaded: Record<string, unknown> = Object.fromEntries(PRELOAD.map((t, i) => [t, preloadedResults[i]]));
+  // Recommendation questions: pre-load a REAL simulation of the obvious move (worst Stop campaign →
+  // best Scale campaign, up to ₹30k), so any "expected effect" is computed, not estimated by the model.
+  const decisions = preloaded.get_decisions as { calls?: { campaign_id: string; call: string }[] } | undefined;
+  const stop = decisions?.calls?.find((c) => c.call === "Stop");
+  const scale = decisions?.calls?.find((c) => c.call === "Scale");
+  if (stop && scale) {
+    preloaded["simulate_reallocation (example: ₹30,000 from the first Stop to the first Scale campaign)"] = await runTool(
+      "simulate_reallocation",
+      { moves: [{ from: stop.campaign_id, to: scale.campaign_id, amount_inr: 30000 }], snapshot_date: preloadDate },
+      ctx,
+    );
+  }
   // Questions about data we don't have: pre-load the exact coverage statement(s).
   for (const topic of coverageTopics(body.message)) {
     preloaded[`data_coverage:${topic}`] = await runTool("data_coverage", { topic }, ctx);

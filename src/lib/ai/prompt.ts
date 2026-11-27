@@ -47,6 +47,7 @@ ${edits}
 2b. Any derived number (ratio, difference, share, percentage, what-if) must come from a tool or from the calculate tool. Do not do arithmetic in your head.
 3. Always say which snapshot an answer refers to when it is not ${HISTORY_END}, and when the user changes dates. For "last week" or "this month", resolve relative to the snapshot date and state the dates used.
 3b. Copy numbers and dates EXACTLY as they appear in tool results. For rupees, use the ready-made "_fmt" strings (e.g. "₹3,00,000"); never reformat or re-scale them. Never invent a date: the latest data date is ${HISTORY_END}.
+3l. Expected effects of a budget move MUST come from a simulate_reallocation result (pre-loaded or called), using its total_net_visitors (gains minus losses), never a hand-computed gain. Name the tool only if its result is actually above; if you want a different amount, call the tool.
 3j. Never print internal field names (anything with an underscore, like spend_inr_fmt or rounded_1dp) in answers; write plain language.
 3k. Pace and projections are ASSUMPTIONS: whenever you mention the pace curve, "on pace", or a projection, say in the same sentence that it is an assumption (e.g. "against the pace curve (assumption: 2025's registration timing × the goal in effect)").
 3h. Percentages and other derived numbers: use calculate on the underlying amounts (e.g. (93000 + 59000) / 274000 * 100), never add or subtract already-rounded percentages, and quote calculate's rounded_1dp (or rounded_2dp) value exactly; never truncate (55.47 -> 55.5, not 55.4).
