@@ -11,6 +11,19 @@ A working **Growth Center** for the (fictional, synthetic) CampusFest 2025 atten
 
 ---
 
+## City: Mumbai
+
+**Choice:** CampusFest is planned for **Mumbai**. Challenge A counts people who *actually show up*, so the city was chosen mainly for how easily students can get to the venue and how many colleges are within reach.
+
+- **Getting there is easy.** The suburban rail network (Western, Central and Harbour lines) runs late and is cheap and familiar to students, so registered people are more likely to turn up. In the data, the registered → visitor step is where the festival loses the most people.
+- **Lots of colleges close together.** Many colleges sit along the same rail lines (University of Mumbai colleges, IIT Bombay, autonomous and private institutes). That suits the channels the data shows working best: **College Partnerships** and **Student Referrals** (lowest ₹ per visitor, highest show-up).
+- **Students already go to fests.** Mumbai has well-known college festivals (for example IIT Bombay's Mood Indigo), so students already have the habit of travelling to fests. The plan treats those festivals as competition and keeps clear of their dates.
+- **Media and sponsors.** Mumbai is India's biggest media and brand market, which makes reach cheaper to buy and makes sponsors easier to find.
+
+**Trade-offs we accept:** venues are expensive (budgeted inside the ₹3,00,000 plan) and there is heavy competition for students' attention. The event dates (12–13 Apr) are deliberately outside the June–September monsoon.
+
+*The provided dataset is synthetic and has no city field. The city doesn't change any number in the app; it shapes the strategy in the slides.*
+
 ## 1. Demo walkthrough (about 5 minutes)
 
 1. **Measure** (`/`). KPI cards show identified **3,625** / goal 3,600, registered **2,800** / 3,200, verified visitors **2,050** / 2,200, spend **₹2,74,000** / ₹3,00,000, under the "Attendee revised plan". Hover any (i) for the exact definition.
