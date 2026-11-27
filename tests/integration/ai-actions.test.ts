@@ -82,6 +82,7 @@ describe.skipIf(!hasDb)("AI actions and tools", () => {
   it("tools return the golden numbers and refuse bad input", async () => {
     const o = (await runTool("get_overview", {}, ctx)) as { verified_unique_external_visitors: { actual: number } };
     expect(o.verified_unique_external_visitors.actual).toBe(2050);
+    expect((o as unknown as { excluded_from_goals: { identified_total: number } }).excluded_from_goals.identified_total).toBe(60);
     const calc = await runTool("calculate", { expression: "(93000+59000)/274000*100" }, ctx);
     expect(Number((calc.result as number).toFixed(1))).toBe(55.5);
     const sim = (await runTool("simulate_reallocation", { moves: [{ from: "Paid Social", to: "college partnerships", amount_inr: 30000 }] }, ctx)) as { total_net_visitors_ASSUMPTION: number };

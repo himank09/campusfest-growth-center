@@ -415,7 +415,12 @@ const EXEC: Exec = {
       },
       spend_inr: { actual: k.spend.actual, budget: k.spend.goal, used_pct: pct(k.spend.attainment), remaining: k.spend.remaining },
       status_counts: { confirmed: o.totals.confirmed, cancelled: o.totals.cancelled, waitlisted: o.totals.waitlisted, interested: o.totals.interested, no_status_yet: o.totals.no_status },
-      excluded_from_goals: { identified_by_type: o.excluded.identified_by_type, verified_visitors: o.excluded.verified_visitors, note: "internal, staff and test people are excluded from every goal metric" },
+      excluded_from_goals: {
+        identified_total: o.excluded.identified_total, // given as a total so the model never has to add it up
+        identified_by_type: o.excluded.identified_by_type,
+        verified_visitors: o.excluded.verified_visitors,
+        note: "internal, staff and test people are excluded from every goal metric",
+      },
       projection_ASSUMPTION: {
         event_started: p.event_started,
         projected_final_visitors: p.projected,
