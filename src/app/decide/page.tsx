@@ -20,7 +20,6 @@ import { istDatePlus, taskHref } from "@/lib/task-link";
 export const metadata: Metadata = { title: "Decide · CampusFest Growth Center" };
 
 export default function DecidePage({ searchParams }: { searchParams: PageSearchParams }) {
-  if (!isDbConfigured()) return <NotConfigured />;
   return (
     <Suspense fallback={<PageSkeleton />}>
       <Decide searchParams={searchParams} />
@@ -48,6 +47,8 @@ function CallBadge({ call }: { call: Call }) {
 
 async function Decide({ searchParams }: { searchParams: PageSearchParams }) {
   await connection();
+  // Checked at REQUEST time (after connection()), never baked into the static shell at build time.
+  if (!isDbConfigured()) return <NotConfigured />;
   const { date } = await resolveSnapshot(searchParams);
   // Errors are handled by app/error.tsx.
   const [{ metrics, context, rules }, overview, assumptions] = await Promise.all([

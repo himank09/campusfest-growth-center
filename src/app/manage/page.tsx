@@ -34,7 +34,6 @@ const TABS = [
 type Tab = (typeof TABS)[number][0];
 
 export default function ManagePage({ searchParams }: { searchParams: PageSearchParams }) {
-  if (!isDbConfigured()) return <NotConfigured />;
   return (
     <div className="space-y-4">
       <div>
@@ -57,6 +56,8 @@ function todayIst() {
 
 async function ManageContent({ searchParams }: { searchParams: PageSearchParams }) {
   await connection();
+  // Checked at REQUEST time (after connection()), never baked into the static shell at build time.
+  if (!isDbConfigured()) return <NotConfigured />;
   const sp = await searchParams;
   const tab = (TABS.some(([k]) => k === first(sp.tab)) ? first(sp.tab) : "tasks") as Tab;
   const db = getDb();

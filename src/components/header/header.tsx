@@ -17,11 +17,9 @@ export function Header() {
           <Suspense fallback={<div className="h-8 w-64" />}>
             <SnapshotPicker />
           </Suspense>
-          {isDbConfigured() && (
-            <Suspense fallback={<div className="h-8 w-40" />}>
-              <HeaderData />
-            </Suspense>
-          )}
+          <Suspense fallback={<div className="h-8 w-40" />}>
+            <HeaderData />
+          </Suspense>
         </div>
       </div>
     </header>
@@ -30,6 +28,7 @@ export function Header() {
 
 async function HeaderData() {
   await connection();
+  if (!isDbConfigured()) return null;
   const [team, lastChanged, jar] = await Promise.all([
     getTeamMembers().catch(() => []),
     getLastChangedAt().catch(() => null),

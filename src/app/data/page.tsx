@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,13 +22,9 @@ export default function DataPage() {
           What was loaded from <code>Attendee_Dataset.xlsx</code>, what was cleaned, and what every field means.
         </p>
       </div>
-      {isDbConfigured() ? (
-        <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-          <DataContent />
-        </Suspense>
-      ) : (
-        <NotConfigured />
-      )}
+      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+        <DataContent />
+      </Suspense>
     </div>
   );
 }
@@ -47,6 +44,8 @@ function NotConfigured() {
 }
 
 async function DataContent() {
+  await connection(); // request time, so the env check below is never frozen at build time
+  if (!isDbConfigured()) return <NotConfigured />;
   let overview, guide;
   try {
     [overview, guide] = await Promise.all([getDataOverview(), getFieldGuide()]);

@@ -26,7 +26,6 @@ import { daysBetween, pacePointsFromAssumptions, paceShare } from "@/lib/metrics
 import { resolveSnapshot, type PageSearchParams } from "@/lib/snapshot";
 
 export default function MeasurePage({ searchParams }: { searchParams: PageSearchParams }) {
-  if (!isDbConfigured()) return <NotConfigured />;
   return (
     <Suspense fallback={<PageSkeleton />}>
       <Measure searchParams={searchParams} />
@@ -36,6 +35,8 @@ export default function MeasurePage({ searchParams }: { searchParams: PageSearch
 
 async function Measure({ searchParams }: { searchParams: PageSearchParams }) {
   await connection();
+  // Checked at REQUEST time (after connection()), never baked into the static shell at build time.
+  if (!isDbConfigured()) return <NotConfigured />;
   const snap = await resolveSnapshot(searchParams);
   const date = snap.date;
   let data: Omit<Data, "date" | "campaignFilter">;

@@ -20,7 +20,6 @@ import { first, resolveSnapshot, type PageSearchParams } from "@/lib/snapshot";
 export const metadata: Metadata = { title: "Diagnose · CampusFest Growth Center" };
 
 export default function DiagnosePage({ searchParams }: { searchParams: PageSearchParams }) {
-  if (!isDbConfigured()) return <NotConfigured />;
   return (
     <Suspense fallback={<PageSkeleton />}>
       <Diagnose searchParams={searchParams} />
@@ -30,6 +29,8 @@ export default function DiagnosePage({ searchParams }: { searchParams: PageSearc
 
 async function Diagnose({ searchParams }: { searchParams: PageSearchParams }) {
   await connection();
+  // Checked at REQUEST time (after connection()), never baked into the static shell at build time.
+  if (!isDbConfigured()) return <NotConfigured />;
   const snap = await resolveSnapshot(searchParams);
   const weekParam = first((await searchParams).week);
   const date = snap.date;

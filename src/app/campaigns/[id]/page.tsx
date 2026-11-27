@@ -23,7 +23,6 @@ import { resolveSnapshot, type PageSearchParams } from "@/lib/snapshot";
 type Props = { params: Promise<{ id: string }>; searchParams: PageSearchParams };
 
 export default function CampaignDetailPage(props: Props) {
-  if (!isDbConfigured()) return <NotConfigured />;
   return (
     <Suspense fallback={<PageSkeleton />}>
       <Detail {...props} />
@@ -42,6 +41,8 @@ const EVENT_LABELS: Record<string, string> = {
 
 async function Detail({ params, searchParams }: Props) {
   await connection();
+  // Checked at REQUEST time (after connection()), never baked into the static shell at build time.
+  if (!isDbConfigured()) return <NotConfigured />;
   const { id } = await params;
   if (!/^[A-Za-z0-9_-]{1,20}$/.test(id)) notFound();
   const { date } = await resolveSnapshot(searchParams);
