@@ -5,7 +5,9 @@ import type { Part } from "@google/genai";
 
 type Used = { name: string; args: unknown; result: unknown }[];
 
-export function mockModelTurn(message: string, used: Used): Part[] {
+export function mockModelTurn(message: string, allUsed: Used): Part[] {
+  // Facts the server pre-loaded aren't the model's own tool calls.
+  const used = allUsed.filter((u) => !u.name.endsWith("(pre-loaded)"));
   const m = message.toLowerCase();
   if (!used.length) {
     if (/\b(task|assign)\b/.test(m)) {

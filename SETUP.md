@@ -39,7 +39,7 @@ You need about 20 minutes. You will create two free accounts (Supabase, and late
 
 > **Why the service_role key is secret:** it can read and change *everything* in the database, ignoring all permissions. The app only uses it on the server. `.gitignore` already blocks `.env.local` from Git. Never paste it into chat, a screenshot, or GitHub. If it ever leaks, go to the same page and rotate it.
 
-Leave `GEMINI_API_KEY`, `GEMINI_MODEL` and `APP_PASSWORD` empty for now.
+Leave `GEMINI_API_KEY`, `GEMINI_MODEL` and `APP_PASSWORD` empty for now. (`APP_PASSWORD`, if set, puts a shared-password sign-in page in front of the whole app; empty = open.)
 
 > **Check:** the file must be called exactly `.env.local` (not `.env.local.txt`, not `.env.example`) and sit in the `campusfest-growth-center` folder, next to `package.json`. In VS Code, the tab should show no dot (unsaved) marker after you press **Ctrl+S**.
 
@@ -133,6 +133,7 @@ Useful commands:
 | `npm run typecheck` | Checks TypeScript types |
 | `npm run db:migrate` | Applies new database migrations |
 | `npm run seed` | Reloads the original dataset (keeps tasks) |
+| `npm run test:e2e` | Browser tests with a mocked AI (first time: `npx playwright install chromium`) |
 | `npm run eval:chat` | Runs the chatbot evaluation against the running app (needs `npm run dev` and a Gemini key) |
 
 ## 7. Deploy to Vercel

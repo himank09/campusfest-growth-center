@@ -2,7 +2,7 @@
 
 A working analytics dashboard, campaign management tool and embedded AI Growth Analyst for the (fictional) CampusFest 2025 attendee-growth campaign. Built for Part 2 of the RISA Labs Growth APM take-home (Challenge A).
 
-> **Status: work in progress (milestone 7 of 9: all features built; hardening and deployment next).** This README is written as the product is built. The final version will cover research, assumptions, detailed calculations, data sources, the prioritisation framework, setup, tools used and known limitations.
+> **Status: work in progress (milestone 8 of 9: built, tested and hardened; deployment next).** This README is written as the product is built. The final version will cover research, assumptions, detailed calculations, data sources, the prioritisation framework, setup, tools used and known limitations.
 
 - **Setup:** see [SETUP.md](SETUP.md)
 - **Implementation decisions:** see [DECISIONS.md](DECISIONS.md)
@@ -51,7 +51,7 @@ For snapshot T = the end of the selected day in IST (D 23:59:59.999 +05:30). Onl
 
 ## Tests
 
-`npm test` runs 107 tests: formatting and dates, the spreadsheet golden values (dedup, people), the seeded-database checks, **every golden value from the brief** (8 snapshots, 7 campaigns + walk-ins, attendance, engagement, opt-outs, pace, weekly trend), and edge cases (status ties, no status yet, empty campaign, repeat admissions, denied/pending check-ins, the 23:30 IST boundary, credits). Database tests are skipped when `.env.local` has no database credentials (e.g. in CI).
+`npm test` runs 111 tests: formatting and dates, the spreadsheet golden values (dedup, people), the seeded-database checks, **every golden value from the brief** (8 snapshots, 7 campaigns + walk-ins, attendance, engagement, opt-outs, pace, weekly trend), and edge cases (status ties, no status yet, empty campaign, repeat admissions, denied/pending check-ins, the 23:30 IST boundary, credits). Database tests are skipped when `.env.local` has no database credentials (e.g. in CI).
 
 **Changed-data tests (brief 24–28) pass:** editing a C02 spend row updates total spend and C02 ₹/visitor; a new campaign C08 appears with its spend; a new target version changes attainment only from its effective date; a new 'cancelled' status version lowers confirmed only after its effective time; reset restores every golden value. They run against the live project and revert themselves; test 28 does a real reset, so **`npm test` discards manual edits to the data** (tasks are kept).
 
@@ -152,3 +152,44 @@ Run: 2026-11-27T07:52:38.306Z · model: gemini-3.5-flash · base: http://localho
 | 28 | After reset: golden values | ✅ pass | 7.1s | get_overview (pre-loaded), compare_campaigns (pre-loaded), get_attendance_detail (pre-loaded), get_overview |  |
 
 Notes: run on Gemini's **free tier** (no billing), so most answers came from `gemini-3.5-flash-lite` via the model rotation. Getting to 34/34 took several rounds; each failure was read and fixed at its cause: pre-loading facts for a date named in the question; rounding via `calculate` instead of adding rounded shares; exact "data not available" statements from a `data_coverage` tool; server-added notes about recent edits; ready-formatted rupee strings. Some checker patterns were widened where the answer was right but worded differently (e.g. 55.47% instead of 55.5%, 2,800 as the 28 Feb *goal*). Tests 26 and 27 are covered at metric level in `tests/integration/changed-data.test.ts`.
+
+## End-to-end and accessibility tests
+
+`npm run test:e2e` (first time: `npx playwright install chromium`) builds the app, starts it with the language model **mocked**, and drives a real browser through:
+
+1. Dashboard shows the golden KPIs; changing the snapshot to 28 Feb shows 1,614 / 1,114 / 0 / ₹1,35,350 and the launch plan.
+2. Out-of-range dates are clamped with a notice.
+3. Editing a Paid Social spend row updates the dashboard (₹2,84,000), the campaign table (₹1,03,000, ₹302.9/visitor) and the change log; reverting restores ₹2,74,000.
+4. "Create task from this recommendation" on Decide → pre-filled form → task created → still there after reload → board view → deleted.
+5. AI analyst panel answers from data, shows "Show the data used", proposes a task, and a double-clicked Confirm creates exactly one AI task.
+6. Validation: Create is disabled without owner/due date; negative impressions are rejected.
+7. Accessibility: axe (WCAG 2 A/AA) finds no serious or critical issues on any page.
+
+All 14 pass. Every test reverts its own changes.
+
+## Edge cases (brief §8) and where they're handled
+
+| Edge case | Handling | Evidence |
+|---|---|---|
+| Duplicate source rows / duplicate ID with different content | first row kept; conflicts flagged on /data | `seed.test.ts`, `v_duplicate_report` |
+| Negative spend (credits) | kept in totals; red with "(credit)" | golden credit test |
+| Denominator 0 | "—", never NaN/Infinity | `format.test.ts`, edge-case tests |
+| Repeat admissions / both days / scanner+manual | counted once per person, once per day | `metrics-edge-cases.test.ts` |
+| Denied, pending, unverified check-ins | excluded, shown in attendance detail | edge-case tests |
+| Walk-ins | "Unattributed / walk-in" row | golden tests |
+| Internal/staff/test people | excluded from goals, shown separately | golden tests |
+| Same name, different person | counted by person_id only | dataset test |
+| Status ties | latest by history_id | edge-case test |
+| Registration with no status yet | registered, not confirmed | edge-case test |
+| Snapshot outside data range | clamped with notice | `dates.test.ts`, e2e |
+| 15 Mar target switch at 09:00 | end of day uses the revised plan | golden snapshot test |
+| IST boundaries on a UTC server | all date maths time-zone explicit; tests run with TZ=UTC | 23:30 IST tests |
+| Credits after the event | spend changes, visitors don't | golden snapshot table |
+| Campaign with no registrations | rates "—", call "Watch" | edge-case + decide tests |
+| Concurrent edits | updated_at check, warning, "Save anyway" | changed-data test |
+| Validation (negative counts, clicks > impressions, dates, owner, due date, long text, HTML) | zod + DB checks; warnings vs blocks; React escaping | changed-data + e2e |
+| Deleting a campaign with data/tasks | blocked, "Archive instead" | changed-data test |
+| Double-click Confirm | one task (row lock) | ai-actions test, e2e |
+| AI proposal missing owner/date | card asks; Confirm disabled | ai-actions test |
+| Ambiguous / typo / relative dates / snapshot changed / personal data / prompt injection | overview pre-load, fuzzy matching, prompt rules, UI note | chatbot eval |
+| AI down or out of quota | friendly message + Retry; dashboards unaffected | gemini.ts |
