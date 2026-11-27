@@ -33,10 +33,10 @@ export function KpiCard({
   return (
     <Card>
       <CardHeader>
-        <CardDescription className="flex items-center gap-1.5">
+        <CardDescription className="eyebrow flex items-center gap-1.5">
           {title} <InfoTip text={definition} />
         </CardDescription>
-        <CardTitle className="text-3xl tabular-nums">{fmt(actual)}</CardTitle>
+        <CardTitle className="numeral mt-1 text-4xl font-light normal-case tracking-[-0.04em]">{fmt(actual)}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-1.5 text-sm">
         <div className="flex items-baseline justify-between gap-2">
@@ -49,7 +49,7 @@ export function KpiCard({
         </div>
         {attainment !== null && (
           <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted" aria-hidden>
-            <div className="h-full rounded-full bg-[var(--series-1)]" style={{ width: `${Math.min(attainment, 1) * 100}%` }} />
+            <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(attainment, 1) * 100}%` }} />
           </div>
         )}
         <p className="flex items-center gap-1 text-xs text-muted-foreground">
@@ -93,7 +93,7 @@ export function Funnel({ stages }: { stages: FunnelStage[] }) {
               </div>
               <div className="relative h-7 flex-1 rounded-md bg-muted">
                 <div
-                  className="h-full rounded-md bg-[var(--series-1)]"
+                  className="h-full rounded-full bg-gradient-to-r from-primary to-[oklch(0.6_0.14_250)]"
                   style={{ width: `${(s.value / max) * 100}%`, minWidth: s.value > 0 ? 4 : 0 }}
                 />
               </div>

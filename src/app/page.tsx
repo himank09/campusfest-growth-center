@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { PageHero } from "@/components/page-hero";
 import { connection } from "next/server";
 import { AlertTriangleIcon } from "lucide-react";
 import { CampaignFilter } from "@/components/campaign-filter";
@@ -109,15 +110,21 @@ function MeasureView({ date, campaignFilter, overview, metrics, series, spendDai
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Measure</h1>
-          <p className="text-sm text-muted-foreground">
-            Snapshot: end of {date} (IST). External people only; {formatIndianNumber(overview.excluded.identified_total)} internal/staff/test
-            records excluded <InfoTip text={DEFINITIONS.excluded} />.
-          </p>
-        </div>
-      </div>
+      <PageHero
+        eyebrow="01 · Measure · CampusFest 2025"
+        title={<>Measure</>}
+        aside={
+          <div className="text-right">
+            <p className="eyebrow text-foreground/60">Snapshot</p>
+            <p className="numeral text-2xl">{date}</p>
+            <p className="eyebrow text-foreground/60">end of day, IST</p>
+          </div>
+        }
+      >
+        The festival&apos;s funnel against its targets. External people only;{" "}
+        {formatIndianNumber(overview.excluded.identified_total)} internal/staff/test records excluded{" "}
+        <InfoTip text={DEFINITIONS.excluded} />.
+      </PageHero>
 
       {/* KPI cards */}
       <section aria-label="Key metrics vs targets" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

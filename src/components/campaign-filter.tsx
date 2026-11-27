@@ -17,7 +17,7 @@ export function CampaignFilter({
   const sp = useSearchParams();
   return (
     <label className="flex items-center gap-2 text-sm">
-      <span className="text-muted-foreground">Show</span>
+      <span className="eyebrow">Show</span>
       <select
         value={value ?? ""}
         onChange={(e) => {
@@ -26,7 +26,7 @@ export function CampaignFilter({
           else p.delete("campaign");
           router.push(`${pathname}?${p.toString()}`, { scroll: false });
         }}
-        className="h-8 rounded-md border bg-background px-2"
+        className="h-9 rounded-full border-0 bg-background px-3 text-sm ring-1 ring-foreground/12"
       >
         <option value="">All campaigns</option>
         {campaigns.map((c) => (

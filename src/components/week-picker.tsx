@@ -9,7 +9,7 @@ export function WeekPicker({ weeks, value }: { weeks: string[]; value: string })
   const sp = useSearchParams();
   return (
     <label className="flex items-center gap-2 text-sm">
-      <span className="text-muted-foreground">Week starting</span>
+      <span className="eyebrow">Week starting</span>
       <select
         value={value}
         onChange={(e) => {
@@ -17,7 +17,7 @@ export function WeekPicker({ weeks, value }: { weeks: string[]; value: string })
           p.set("week", e.target.value);
           router.push(`${pathname}?${p.toString()}`, { scroll: false });
         }}
-        className="h-8 rounded-md border bg-background px-2 tabular-nums"
+        className="h-9 rounded-full border-0 bg-background px-3 text-sm ring-1 ring-foreground/12 tabular-nums"
       >
         {weeks.map((w) => (
           <option key={w} value={w}>

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { PageHero } from "@/components/page-hero";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -72,14 +73,25 @@ async function Decide({ searchParams }: { searchParams: PageSearchParams }) {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Decide</h1>
-        <p className="text-sm text-muted-foreground">
-          What to scale, change, stop or watch, at the end of {date} (IST). Calls come from editable rules (defaults, not truth)
-          applied to the same metrics as every other page. Overall ₹/visitor {formatINR(context.overall_cost_per_visitor, 1)} ·
-          median show-up {formatPercent(context.median_show_up)}.
-        </p>
-      </div>
+      <PageHero
+        eyebrow={`03 · Decide · end of ${date} IST`}
+        title="Decide"
+        aside={
+          <div className="flex gap-6 text-right">
+            <div>
+              <p className="eyebrow text-foreground/60">Overall ₹/visitor</p>
+              <p className="numeral text-2xl">{formatINR(context.overall_cost_per_visitor, 1)}</p>
+            </div>
+            <div>
+              <p className="eyebrow text-foreground/60">Median show-up</p>
+              <p className="numeral text-2xl">{formatPercent(context.median_show_up)}</p>
+            </div>
+          </div>
+        }
+      >
+        What to scale, change, stop or watch. Calls come from editable rules (defaults, not truth) applied to the same
+        metrics as every other page.
+      </PageHero>
 
       <Card>
         <CardHeader>

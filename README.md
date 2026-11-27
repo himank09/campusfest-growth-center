@@ -7,6 +7,7 @@ A working **Growth Center** for the (fictional, synthetic) CampusFest 2025 atten
 - **Setup guide (beginner, click by click):** [SETUP.md](SETUP.md)
 - **Every implementation decision and why:** [DECISIONS.md](DECISIONS.md)
 - **Chatbot evaluation answers:** [tests/chatbot/results.md](tests/chatbot/results.md)
+- **Built with:** Next.js, Supabase (free), Gemini (free tier), Vercel (Hobby); Claude (Claude Code) used as a coding assistant, see [section 13](#13-tools-used-plans-and-how-the-work-was-verified)
 
 ---
 
@@ -252,21 +253,42 @@ npm run dev
 
 Environment variables (see `.env.example`): `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_FALLBACK_MODELS`, optional `APP_PASSWORD`; local only: `DATABASE_URL`.
 
-## 13. Tools used, and how the work was verified
+## 13. Tools used, plans, and how the work was verified
 
-| Layer | Tools |
+Everything runs on **free plans**; no paid service or billing was enabled.
+
+| Layer | Tool | Plan used | Link |
+|---|---|---|---|
+| App framework | Next.js 16 (App Router, TypeScript), React 19 | open source | https://nextjs.org |
+| UI | Tailwind CSS 4, shadcn/ui (Base UI), Recharts, react-markdown, lucide icons, Geist / Geist Mono fonts | open source | https://ui.shadcn.com · https://recharts.org |
+| Database | Supabase (Postgres, row-level security) | **Free** | https://supabase.com/pricing |
+| AI model | Google Gemini (Flash / Flash-Lite family) via `@google/genai`, function calling | **Free tier** (Google AI Studio key, ~20 requests per model per day) | https://ai.google.dev/pricing |
+| Hosting | Vercel (auto-deploy from GitHub `main`) | **Hobby (free)** | https://vercel.com/pricing |
+| Code + CI | GitHub, GitHub Actions (lint, typecheck, tests) | **Free** | https://github.com/himank09/campusfest-growth-center |
+| Quality | zod, Vitest, Playwright, axe-core, ESLint | open source | — |
+| AI coding assistant | **Claude (Claude Code, by Anthropic)** | personal subscription | https://claude.com/claude-code |
+
+### How AI was used
+
+I used **Claude (Claude Code)** as a coding and review assistant throughout the build. I wrote the build brief (scope, metric definitions, golden values, guardrails and milestones), and Claude helped turn it into code milestone by milestone: drafting SQL migrations and metric functions, React pages and components, the chatbot's tool layer and prompt, tests, and documentation, and helping debug deployment issues. The visual design was inspired by (not copied from) [waterobots.com](https://www.waterobots.com/): a soft lavender canvas, monospace uppercase display type, pill controls and thin concentric arcs, rebuilt with this project's own fonts, colours and components.
+
+I stayed responsible for every decision and number: I reviewed the generated work, chose between options (each recorded in [DECISIONS.md](DECISIONS.md)), and accepted nothing without the checks below. Inside the product, the AI Growth Analyst uses **Google Gemini**, not Claude.
+
+### What was reused, modified, or built
+
+| | What |
 |---|---|
-| App | Next.js 16 (App Router, TypeScript), Tailwind CSS 4, shadcn/ui (Base UI), Recharts, react-markdown |
-| Data | Supabase (Postgres), SQL migrations, `exceljs` seed |
-| AI | Google Gemini (Flash family) via `@google/genai`, function calling |
-| Quality | zod, Vitest, Playwright, axe-core, ESLint, GitHub Actions |
-| Hosting | Vercel |
+| **Reused as-is** | Open-source libraries listed above; shadcn/ui component scaffolding; the provided `Attendee_Dataset.xlsx` (loaded unchanged into `raw_*` tables). |
+| **Modified** | shadcn/ui components restyled (pill buttons, cards, table headers); Tailwind theme replaced with the project's own tokens; a colour-blind-safe chart palette adapted from a validated categorical palette. |
+| **Built for this project** | Data cleaning and deduplication, all SQL metric functions, the decision engine and reallocation simulator, management tool with audited writes and change log, AI tool layer, keyword router, guardrails, model fallback, chatbot evaluation harness, all tests. |
 
-**How the work was verified.** The product was built from a written build brief, milestone by milestone, with every implementation decision logged in [DECISIONS.md](DECISIONS.md). Nothing is taken on trust:
+### How the work was verified
+
+Nothing is taken on trust, whether written by me or with AI help:
 - every golden value in the brief was computed independently from the spreadsheet and is enforced as an automated test against the database (111 unit/integration tests);
-- the live-update flows and the AI confirm-to-task workflow run in a real browser (14 Playwright tests);
-- the chatbot was evaluated on all §7.4 questions; failing answers were read and their causes fixed rather than tests loosened (except where the checker itself was wrong, documented above);
-- the deployed site was checked against the golden values.
+- the live-update flows and the AI confirm-to-task workflow run in a real browser (14 Playwright tests, including axe accessibility checks on every page);
+- the chatbot was evaluated on all §7.4 questions (34/34 locally, 19/19 on the live site); failing answers were read and their causes fixed rather than tests loosened;
+- the deployed site was checked by hand against the golden values after each deploy.
 
 ## 14. Testing
 

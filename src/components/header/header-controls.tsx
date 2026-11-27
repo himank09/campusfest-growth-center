@@ -22,7 +22,7 @@ export function AppNav() {
   const sp = useSearchParams();
   const date = sp.get("date");
   return (
-    <nav aria-label="Main" className="flex flex-wrap gap-1 text-sm">
+    <nav aria-label="Main" className="flex flex-wrap gap-1 font-mono text-[0.75rem] tracking-[0.12em] uppercase">
       {NAV.map((item) => {
         const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
         return (
@@ -31,8 +31,8 @@ export function AppNav() {
             href={date ? `${item.href}?date=${date}` : item.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "rounded-md px-2 py-1 hover:bg-muted hover:text-foreground",
-              active ? "bg-muted font-medium text-foreground" : "text-muted-foreground",
+              "rounded-full px-3.5 py-2 transition-colors hover:bg-foreground/5 hover:text-foreground",
+              active ? "bg-foreground text-background hover:bg-foreground hover:text-background" : "text-foreground/65",
             )}
           >
             {item.label}
@@ -62,8 +62,8 @@ export function SnapshotPicker() {
 
   return (
     <div className="flex items-center gap-2 text-sm">
-      <label htmlFor="snapshot-date" className="text-muted-foreground">
-        Snapshot (end of day, IST)
+      <label htmlFor="snapshot-date" className="eyebrow pl-2" title="Every number is as of the end of this day, IST">
+        Snapshot <span className="sr-only">(end of day, IST)</span>
       </label>
       <input
         id="snapshot-date"
@@ -72,11 +72,11 @@ export function SnapshotPicker() {
         max={HISTORY_END}
         value={date}
         onChange={(e) => e.target.value && go(e.target.value)}
-        className="h-8 rounded-md border bg-background px-2 tabular-nums"
+        className="h-8 rounded-full border-0 bg-background px-3 font-mono text-xs tabular-nums ring-1 ring-foreground/10"
         aria-describedby={notice ? "snapshot-notice" : undefined}
       />
       {date !== DEFAULT_SNAPSHOT && (
-        <button type="button" onClick={() => go(DEFAULT_SNAPSHOT)} className="text-xs underline underline-offset-2">
+        <button type="button" onClick={() => go(DEFAULT_SNAPSHOT)} className="eyebrow underline underline-offset-4 hover:text-foreground">
           Latest
         </button>
       )}
@@ -95,7 +95,7 @@ export function ActorPicker({ team, initial }: { team: { owner_id: string; name:
   const [actor, setActor] = useState(initial ?? "");
   return (
     <div className="flex items-center gap-2 text-sm">
-      <label htmlFor="actor" className="text-muted-foreground">
+      <label htmlFor="actor" className="eyebrow pl-1">
         You are
       </label>
       <select
@@ -105,7 +105,7 @@ export function ActorPicker({ team, initial }: { team: { owner_id: string; name:
           setActor(e.target.value);
           document.cookie = `actor=${encodeURIComponent(e.target.value)}; path=/; max-age=31536000; samesite=lax`;
         }}
-        className="h-8 rounded-md border bg-background px-2"
+        className="h-8 rounded-full border-0 bg-background px-3 text-xs ring-1 ring-foreground/10"
       >
         <option value="">Choose…</option>
         {team.map((m) => (

@@ -56,7 +56,7 @@ export function Field({
 }) {
   return (
     <div className={className}>
-      <label htmlFor={name} className="mb-1 block text-xs font-medium">
+      <label htmlFor={name} className="eyebrow mb-1.5 block text-foreground/70">
         {label}
       </label>
       {children}
@@ -71,7 +71,7 @@ export function Field({
 }
 
 export const inputCls =
-  "h-8 w-full rounded-md border bg-background px-2 text-sm aria-[invalid=true]:border-destructive focus-visible:outline-2 focus-visible:outline-ring";
+  "h-9 w-full rounded-xl border-0 bg-background px-3 text-sm ring-1 ring-foreground/12 transition-shadow aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 /** Two-step delete: the button asks "Delete? Yes / No" in place (keyboard accessible). */
 export function ConfirmButton({

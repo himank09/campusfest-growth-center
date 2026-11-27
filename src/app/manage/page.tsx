@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { PageHero } from "@/components/page-hero";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -36,13 +37,10 @@ type Tab = (typeof TABS)[number][0];
 export default function ManagePage({ searchParams }: { searchParams: PageSearchParams }) {
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-semibold">Manage</h1>
-        <p className="text-sm text-muted-foreground">
-          Campaigns, tasks, daily metrics, targets and assumptions. Every change is validated, recorded in the change log
-          with your name (pick it in the header), and immediately reflected in every dashboard and the AI analyst.
-        </p>
-      </div>
+      <PageHero eyebrow="04 · Manage · execution" title="Manage">
+        Campaigns, tasks, daily metrics, targets and assumptions. Every change is validated, recorded in the change log with
+        your name (pick it in the header), and immediately reflected in every dashboard and the AI analyst.
+      </PageHero>
       <Suspense fallback={<PageSkeleton />}>
         <ManageContent searchParams={searchParams} />
       </Suspense>
@@ -166,13 +164,13 @@ async function ManageContent({ searchParams }: { searchParams: PageSearchParams 
 
   return (
     <div className="space-y-4">
-      <nav aria-label="Manage sections" className="flex flex-wrap gap-1 border-b pb-2">
+      <nav aria-label="Manage sections" className="flex flex-wrap gap-1 rounded-full bg-card/80 p-1 font-mono text-[0.75rem] tracking-[0.1em] uppercase ring-1 ring-foreground/8 w-fit max-w-full">
         {TABS.map(([k, label]) => (
           <Link
             key={k}
             href={`/manage?tab=${k}`}
             aria-current={k === tab ? "page" : undefined}
-            className={cn("rounded-md px-3 py-1.5 text-sm", k === tab ? "bg-muted font-medium" : "text-muted-foreground hover:bg-muted")}
+            className={cn("rounded-full px-3.5 py-2 transition-colors", k === tab ? "bg-foreground text-background" : "text-foreground/65 hover:bg-foreground/5")}
           >
             {label}
           </Link>

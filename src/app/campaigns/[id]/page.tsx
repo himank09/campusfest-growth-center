@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { PageHero } from "@/components/page-hero";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -88,18 +89,22 @@ async function Detail({ params, searchParams }: Props) {
   return (
     <div className="space-y-6">
       <div>
-        <Link href={`/campaigns?date=${date}`} className="text-sm text-muted-foreground hover:underline">
+        <Link href={`/campaigns?date=${date}`} className="eyebrow mb-3 inline-block hover:text-foreground">
           ← All campaigns
         </Link>
-        <h1 className="mt-1 flex flex-wrap items-center gap-2 text-2xl font-semibold">
-          {row.campaign_name}
-          <Badge variant="secondary">{row.campaign_id}</Badge>
-          <Badge variant="outline">{row.campaign_status}</Badge>
-          {row.archived_at && <Badge variant="destructive">archived</Badge>}
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Channel {row.channel} · Owner {row.owner_name ?? "—"} · Snapshot: end of {date} (IST)
-        </p>
+        <PageHero
+          eyebrow={`Campaign ${row.campaign_id} · ${row.channel} · end of ${date} IST`}
+          title={row.campaign_name}
+          aside={
+            <div className="flex flex-wrap gap-2">
+              <Badge variant="secondary">{row.campaign_id}</Badge>
+              <Badge variant="outline">{row.campaign_status}</Badge>
+              {row.archived_at && <Badge variant="destructive">archived</Badge>}
+            </div>
+          }
+        >
+          Owner {row.owner_name ?? "—"}.
+        </PageHero>
         {bottleneck && (
           <p className="mt-2 text-sm">
             <strong>Bottleneck:</strong> {bottleneck.text} ({bottleneck.gap_pts} pts).

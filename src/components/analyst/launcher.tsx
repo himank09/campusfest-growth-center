@@ -22,7 +22,11 @@ export function AnalystLauncher() {
   return (
     <>
       {!open && (
-        <Button onClick={() => setOpen(true)} className="fixed right-4 bottom-4 z-40 shadow-lg" aria-haspopup="dialog">
+        <Button
+          onClick={() => setOpen(true)}
+          className="fixed right-5 bottom-5 z-40 h-11 bg-foreground px-5 font-mono text-[0.75rem] tracking-[0.12em] text-background uppercase shadow-xl hover:bg-foreground/90"
+          aria-haspopup="dialog"
+        >
           <BotIcon className="size-4" /> Ask the analyst
         </Button>
       )}
@@ -32,15 +36,15 @@ export function AnalystLauncher() {
           aria-label="AI Growth Analyst"
           className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l bg-background shadow-2xl"
         >
-          <div className="flex items-center justify-between border-b px-3 py-2">
-            <span className="flex items-center gap-2 font-semibold">
+          <div className="flex items-center justify-between bg-foreground px-4 py-3 text-background [&_a:hover]:bg-background/10 [&_button:hover]:bg-background/10">
+            <span className="flex items-center gap-2 font-mono text-[0.75rem] tracking-[0.14em] uppercase">
               <BotIcon className="size-4" aria-hidden /> AI Growth Analyst
             </span>
             <div className="flex gap-1">
-              <Link href="/analyst" className="rounded-md p-1.5 hover:bg-muted" aria-label="Open full page" onClick={() => setOpen(false)}>
+              <Link href="/analyst" className="rounded-full p-1.5" aria-label="Open full page" onClick={() => setOpen(false)}>
                 <Maximize2Icon className="size-4" />
               </Link>
-              <button type="button" onClick={() => setOpen(false)} className="rounded-md p-1.5 hover:bg-muted" aria-label="Close analyst panel">
+              <button type="button" onClick={() => setOpen(false)} className="rounded-full p-1.5" aria-label="Close analyst panel">
                 <XIcon className="size-4" />
               </button>
             </div>

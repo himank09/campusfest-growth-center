@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { PageHero } from "@/components/page-hero";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Badge } from "@/components/ui/badge";
@@ -16,12 +17,10 @@ export const metadata: Metadata = { title: "Data · CampusFest Growth Center" };
 export default function DataPage() {
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Data</h1>
-        <p className="text-sm text-muted-foreground">
-          What was loaded from <code>Attendee_Dataset.xlsx</code>, what was cleaned, and what every field means.
-        </p>
-      </div>
+      <PageHero eyebrow="05 · Data · source & cleaning" title="Data">
+        What was loaded from <code className="font-mono">Attendee_Dataset.xlsx</code>, what was cleaned, and what every field
+        means.
+      </PageHero>
       <Suspense fallback={<Skeleton className="h-96 w-full" />}>
         <DataContent />
       </Suspense>

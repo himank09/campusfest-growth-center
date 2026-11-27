@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { PageHero } from "@/components/page-hero";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { AlertTriangleIcon } from "lucide-react";
@@ -60,12 +61,9 @@ async function Diagnose({ searchParams }: { searchParams: PageSearchParams }) {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Diagnose</h1>
-        <p className="text-sm text-muted-foreground">
-          Which campaigns work, where the funnel leaks, and what changed. Snapshot: end of {date} (IST). {DEFINITIONS.attribution}
-        </p>
-      </div>
+      <PageHero eyebrow={`02 · Diagnose · end of ${date} IST`} title="Diagnose">
+        Which campaigns work, where the funnel leaks, and what changed. {DEFINITIONS.attribution}
+      </PageHero>
 
       <Card>
         <CardHeader>
