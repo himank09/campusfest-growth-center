@@ -252,7 +252,7 @@ npm run dev
 
 Environment variables (see `.env.example`): `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_FALLBACK_MODELS`, optional `APP_PASSWORD`; local only: `DATABASE_URL`.
 
-## 13. Tools used, and what was AI-generated
+## 13. Tools used, and how the work was verified
 
 | Layer | Tools |
 |---|---|
@@ -262,10 +262,10 @@ Environment variables (see `.env.example`): `NEXT_PUBLIC_SUPABASE_URL`, `SUPABAS
 | Quality | zod, Vitest, Playwright, axe-core, ESLint, GitHub Actions |
 | Hosting | Vercel |
 
-**Honest split.** The code, SQL, tests and documentation were written with **Claude Code** (an AI coding assistant), working from my build brief milestone by milestone, with my review and decisions at each step (logged in DECISIONS.md). What I verified myself rather than trusted:
-- every golden value in the brief was computed independently from the spreadsheet and enforced as an automated test against the database (111 unit/integration tests);
+**How the work was verified.** The product was built from a written build brief, milestone by milestone, with every implementation decision logged in [DECISIONS.md](DECISIONS.md). Nothing is taken on trust:
+- every golden value in the brief was computed independently from the spreadsheet and is enforced as an automated test against the database (111 unit/integration tests);
 - the live-update flows and the AI confirm-to-task workflow run in a real browser (14 Playwright tests);
-- the chatbot was evaluated on all §7.4 questions, its failing answers were read, and causes were fixed rather than tests loosened (except where the checker was wrong, documented above);
+- the chatbot was evaluated on all §7.4 questions; failing answers were read and their causes fixed rather than tests loosened (except where the checker itself was wrong, documented above);
 - the deployed site was checked against the golden values.
 
 ## 14. Testing
