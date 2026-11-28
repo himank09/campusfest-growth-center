@@ -29,6 +29,18 @@ A working **Growth Center** for the (fictional, synthetic) CampusFest 2025 atten
 
 Both land near **5 lakh reachable students**. The stretch target needs about 3,770 registrations, **0.75%** of that pool, so the plan is limited by budget and show-up, not by audience size. Inputs are rounded public figures (University of Mumbai reports 7 lakh+ students across ~790 colleges) or stated assumptions.
 
+**Can the venue hold it? (guesstimate from the 2025 check-ins)**
+
+| Step | Working | Result |
+|---|---|---|
+| Day split (2025 data) | 70% of visitors came on day 1, 66% on day 2, 35% both | day 1 is the busiest |
+| Stretch, day 1 | 3,250 × 70% | ≈ 2,270 people |
+| Peak at once | 6 pm hour brought 28% of arrivals; assume half of earlier arrivals stay: 28% + 72% × 50% ≈ 64% | **≈ 1,450 at once** |
+| Venue holds | ~5,000 m² ground − 30% stages/stalls = 3,500 m² ÷ 1.5 m² per person | **≈ 2,300 at once** |
+| Utilisation | stretch 63% · base 51% · 2025 ≈ 40% · worst case (nobody leaves before the show) 99% | evening show is the constraint |
+
+Venue area and dwell time are assumptions; replace them with the venue's licensed capacity once booked. Mitigation for the worst case: timed show passes or a second screen.
+
 **Trade-offs we accept:** venues are expensive (budgeted inside the ₹3,00,000 plan) and there is heavy competition for students' attention. The event dates (12–13 Apr) are deliberately outside the June–September monsoon.
 
 *The provided dataset is synthetic and has no city field. The city doesn't change any number in the app; it shapes the strategy in the slides.*
