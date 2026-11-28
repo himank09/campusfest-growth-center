@@ -20,6 +20,15 @@ A working **Growth Center** for the (fictional, synthetic) CampusFest 2025 atten
 - **Students already go to fests.** Mumbai has well-known college festivals (for example IIT Bombay's Mood Indigo), so students already have the habit of travelling to fests. The plan treats those festivals as competition and keeps clear of their dates.
 - **Media and sponsors.** Mumbai is India's biggest media and brand market, which makes reach cheaper to buy and makes sponsors easier to find.
 
+**How many students can we reach? (guesstimate, two ways)**
+
+| Method | Calculation | Result |
+|---|---|---|
+| Top-down | Mumbai region ≈ 2.5 crore people × ~10% aged 18–23 × ~34% enrolled (Maharashtra GER, AISHE) ≈ 8.5 lakh → ~85% study in person ≈ 7.2 lakh → ~70% within 60 min of the venue by train | **≈ 5.0 lakh** |
+| Bottom-up | ~790 University of Mumbai colleges × ~750 regular students ≈ 5.9 lakh + ~1 lakh at IIT Bombay, deemed and other universities ≈ 6.9 lakh → ~70% within 60 min | **≈ 4.8 lakh** |
+
+Both land near **5 lakh reachable students**. The stretch target needs about 3,770 registrations, **0.75%** of that pool, so the plan is limited by budget and show-up, not by audience size. Inputs are rounded public figures (University of Mumbai reports 7 lakh+ students across ~790 colleges) or stated assumptions.
+
 **Trade-offs we accept:** venues are expensive (budgeted inside the ₹3,00,000 plan) and there is heavy competition for students' attention. The event dates (12–13 Apr) are deliberately outside the June–September monsoon.
 
 *The provided dataset is synthetic and has no city field. The city doesn't change any number in the app; it shapes the strategy in the slides.*
