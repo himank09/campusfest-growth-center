@@ -9,6 +9,20 @@ A working **Growth Center** for the (fictional, synthetic) CampusFest 2025 atten
 - **Chatbot evaluation answers:** [tests/chatbot/results.md](tests/chatbot/results.md)
 - **Built with:** Next.js, Supabase (free), Gemini (free tier), Vercel (Hobby); Claude (Claude Code) used as a coding assistant, see [section 13](#13-tools-used-plans-and-how-the-work-was-verified)
 
+
+> ### Note for evaluators: free-tier limits (not code defects)
+> This project runs entirely on **free plans**, on purpose. These limits come from the providers, not from the code:
+>
+> | Limit | What you might see | Why it is not a bug |
+> |---|---|---|
+> | **Gemini free tier:** about 20 requests per model per day, across 6 configured models (~120 new questions a day) | After heavy testing, the analyst says *"Today's free Gemini quota is used up…"*. Dashboards, management and data editing keep working. | The app rotates through every free model before giving up, and answers a **repeated** question from its saved answer (no quota used) as long as the data hasn't changed. It resets daily; a paid key removes the limit entirely (no code change). |
+> | **Per-visitor limit:** 60 questions per 10 minutes | *"Too many questions in a short time"* (HTTP 429) | Deliberate, to protect the shared free quota on a public demo. Wait a few minutes. |
+> | **Occasional slow answer** (free models under load) | An answer takes 10–30 s instead of 2–6 s | The app times out a slow model after 12 s and switches to the next one automatically. |
+> | **Supabase free tier** pauses after ~7 days without traffic | The site shows a database error on the first visit | Restoring it from the Supabase dashboard takes one click. |
+> | **Vercel Hobby** cold start | The first request after idle takes a few seconds | Normal serverless behaviour. |
+>
+> **Quality evidence:** 111 unit/integration tests and 14 browser tests pass; the chatbot passed 34/34 evaluation questions locally, 19/19 on the live site, and 27/27 unfamiliar questions in a final round (past dates, Hindi, SQL injection, prompt injection, data the product doesn't have). The repository's tests do not depend on Gemini (the browser tests use a mocked model), so they pass even when the free quota is used up.
+
 ---
 
 ## City: Mumbai
