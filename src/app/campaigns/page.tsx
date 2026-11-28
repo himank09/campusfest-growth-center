@@ -7,6 +7,7 @@ import { CampaignTable } from "@/components/campaign-table";
 import { ChartCard } from "@/components/chart-card";
 import { EfficiencyQuadrant, WeeklyRegistrationsChart } from "@/components/charts/diagnose-charts";
 import { EmptyState } from "@/components/metrics-ui";
+import { InfoTip } from "@/components/info-tip";
 import { NotConfigured, PageError, PageSkeleton } from "@/components/page-states";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -62,7 +63,7 @@ async function Diagnose({ searchParams }: { searchParams: PageSearchParams }) {
   return (
     <div className="space-y-6">
       <PageHero eyebrow={`02 · Diagnose · end of ${date} IST`} title="Diagnose">
-        Which campaigns work, where the funnel leaks, and what changed. {DEFINITIONS.attribution}
+        Which campaigns work, where the funnel leaks, and what changed. <InfoTip text={DEFINITIONS.attribution} />
       </PageHero>
 
       <Card>

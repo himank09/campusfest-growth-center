@@ -3,18 +3,17 @@ import { PageHero } from "@/components/page-hero";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
-import { BanIcon, EyeIcon, RocketIcon, WrenchIcon } from "lucide-react";
+import { BanIcon, EyeIcon, PlusIcon, RocketIcon, WrenchIcon } from "lucide-react";
 import { PriorityList, Simulator } from "@/components/decide/simulator";
 import { RulesEditor } from "@/components/decide/rules-editor";
 import { AssumptionBadge } from "@/components/metrics-ui";
 import { NotConfigured, PageSkeleton } from "@/components/page-states";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { isDbConfigured } from "@/lib/env";
 import { formatINR, formatPercent } from "@/lib/format";
 import { getAssumptions, getDecisions, getOverview } from "@/lib/metrics";
-import type { Call, Move, SimCampaign } from "@/lib/metrics/decide";
+import type { Call, Decision, Move, SimCampaign } from "@/lib/metrics/decide";
 import { resolveSnapshot, type PageSearchParams } from "@/lib/snapshot";
 import { istDatePlus, taskHref } from "@/lib/task-link";
 
@@ -43,6 +42,98 @@ function CallBadge({ call }: { call: Call }) {
     <Badge variant="outline" className={`gap-1 ${s.cls}`}>
       <Icon className="size-3.5" aria-hidden /> {s.label}
     </Badge>
+  );
+}
+
+const CALL_ACCENT: Record<Call, string> = {
+  Scale: "bg-emerald-600",
+  Change: "bg-amber-500",
+  Stop: "bg-red-600",
+  Watch: "bg-slate-400",
+};
+
+/** One campaign's call: the verdict, two mini gauges against the benchmarks, the action, and a task button. */
+function CallCard({ d, date, overall, median }: { d: Decision; date: string; overall: number | null; median: number | null }) {
+  const cpvPct = overall && d.cost_per_visitor !== null ? Math.min(1, d.cost_per_visitor / (overall * 2.5)) : 0;
+  const avgPct = overall ? 1 / 2.5 : 0;
+  const showPct = d.show_up_rate ?? 0;
+  return (
+    <li aria-label={`${d.campaign_name}, ${d.call}`} className="list-none">
+      <Card className="h-full">
+        <div className={`absolute inset-x-0 top-0 h-1 rounded-t-2xl ${CALL_ACCENT[d.call]}`} aria-hidden />
+        <CardHeader>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <Link href={`/campaigns/${d.campaign_id}?date=${date}`} className="block truncate text-base font-medium hover:text-primary">
+                {d.campaign_name}
+              </Link>
+              <p className="text-xs text-muted-foreground">{d.owner_name ?? "No owner"}</p>
+            </div>
+            <CallBadge call={d.call} />
+          </div>
+        </CardHeader>
+        <CardContent className="flex h-full flex-col gap-3">
+          <Gauge
+            label="₹ per visitor"
+            value={formatINR(d.cost_per_visitor, 0)}
+            pct={cpvPct}
+            mark={avgPct}
+            markLabel={`avg ${formatINR(overall, 0)}`}
+            good={d.cost_per_visitor !== null && overall !== null && d.cost_per_visitor <= overall}
+          />
+          <Gauge
+            label="Show-up"
+            value={formatPercent(d.show_up_rate)}
+            pct={showPct}
+            mark={median ?? 0}
+            markLabel={`median ${formatPercent(median, 0)}`}
+            good={d.show_up_rate !== null && median !== null && d.show_up_rate >= median}
+          />
+          <p className="text-sm leading-snug">{d.action}</p>
+          <details className="group text-xs text-muted-foreground">
+            <summary className="cursor-pointer list-none select-none hover:text-foreground">
+              <span className="group-open:hidden">Show the rule ▸</span>
+              <span className="hidden group-open:inline">Hide the rule ▾</span>
+            </summary>
+            <p className="mt-1 leading-relaxed">{d.reason}</p>
+          </details>
+          <div className="mt-auto flex justify-end pt-1">
+            <Link
+              aria-label="Create task from this recommendation"
+              title="Create a task from this recommendation"
+              className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-3.5 py-1.5 text-xs font-medium text-background transition hover:-translate-y-0.5 hover:bg-primary"
+              href={taskHref({
+                title: `${d.call}: ${d.campaign_name}`,
+                description: `Evidence (snapshot ${date}): ${d.reason} Recommended: ${d.action} Rule thresholds are defaults set on the Decide page.`,
+                campaignId: d.campaign_id,
+                ownerId: d.owner_id,
+                priority: d.call === "Stop" || d.call === "Scale" ? "high" : "medium",
+                due: istDatePlus(7),
+              })}
+            >
+              <PlusIcon className="size-3.5" aria-hidden /> Task
+            </Link>
+          </div>
+        </CardContent>
+      </Card>
+    </li>
+  );
+}
+
+function Gauge({ label, value, pct, mark, markLabel, good }: { label: string; value: string; pct: number; mark: number; markLabel: string; good: boolean }) {
+  return (
+    <div>
+      <div className="flex items-baseline justify-between text-xs">
+        <span className="text-muted-foreground">{label}</span>
+        <span className="font-medium tabular-nums">
+          {value} <span className="font-normal text-muted-foreground">· {markLabel}</span>
+        </span>
+      </div>
+      <div className="relative mt-1 h-1.5 rounded-full bg-muted" aria-hidden>
+        <div className={`bar-grow h-full rounded-full ${good ? "bg-primary" : "bg-foreground/35"}`} style={{ width: `${Math.max(2, pct * 100)}%` }} />
+        <div className="absolute -top-1 h-3.5 w-0.5 rounded bg-foreground/70" style={{ left: `${mark * 100}%` }} />
+      </div>
+    </div>
   );
 }
 
@@ -89,64 +180,28 @@ async function Decide({ searchParams }: { searchParams: PageSearchParams }) {
           </div>
         }
       >
-        What to scale, change, stop or watch. Calls come from editable rules (defaults, not truth) applied to the same
-        metrics as every other page.
+        What to scale, change, stop or watch, from editable rules.
       </PageHero>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Campaign calls</CardTitle>
-          <CardDescription>Each call lists the exact rule and numbers that triggered it.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Campaign</TableHead>
-                <TableHead>Call</TableHead>
-                <TableHead>Why (rule and numbers)</TableHead>
-                <TableHead>Suggested action</TableHead>
-                <TableHead />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {context.decisions.map((d) => (
-                <TableRow key={d.campaign_id}>
-                  <TableCell className="whitespace-nowrap">
-                    <Link href={`/campaigns/${d.campaign_id}?date=${date}`} className="font-medium hover:underline">
-                      {d.campaign_name}
-                    </Link>
-                    <span className="block text-xs text-muted-foreground">{d.owner_name}</span>
-                  </TableCell>
-                  <TableCell>
-                    <CallBadge call={d.call} />
-                  </TableCell>
-                  <TableCell className="max-w-md whitespace-normal text-sm">{d.reason}</TableCell>
-                  <TableCell className="max-w-xs whitespace-normal text-sm">{d.action}</TableCell>
-                  <TableCell>
-                    <Link
-                      className="whitespace-nowrap text-sm underline"
-                      href={taskHref({
-                        title: `${d.call}: ${d.campaign_name}`,
-                        description: `Evidence (snapshot ${date}): ${d.reason} Recommended: ${d.action} Rule thresholds are defaults set on the Decide page.`,
-                        campaignId: d.campaign_id,
-                        ownerId: d.owner_id,
-                        priority: d.call === "Stop" || d.call === "Scale" ? "high" : "medium",
-                        due: istDatePlus(7),
-                      })}
-                    >
-                      Create task from this recommendation
-                    </Link>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-          <p className="mt-2 text-xs text-muted-foreground">
-            Data as of end of {date} (IST). Archived campaigns and the walk-in row are not judged.
-          </p>
-        </CardContent>
-      </Card>
+      <section aria-labelledby="calls-title" className="space-y-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="calls-title" className="font-heading text-[0.8125rem] font-medium tracking-[0.08em] uppercase">
+            Campaign calls
+          </h2>
+          <p className="text-xs text-muted-foreground">Rules are editable below · archived campaigns and walk-ins aren&apos;t judged</p>
+        </div>
+        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {context.decisions.map((d) => (
+            <CallCard
+              key={d.campaign_id}
+              d={d}
+              date={date}
+              overall={context.overall_cost_per_visitor}
+              median={context.median_show_up}
+            />
+          ))}
+        </ul>
+      </section>
 
       <Card>
         <CardHeader>

@@ -10,8 +10,7 @@ export default function AnalystPage() {
   return (
     <div className="space-y-5">
       <PageHero eyebrow="AI · Growth analyst & copilot" title="Ask the data">
-        Answers come only from this product&apos;s data, through the same metric functions as the dashboard. Each answer shows
-        the data it used. Proposed tasks are created only when you confirm them. It says when the data can&apos;t answer.
+        Grounded in this product&apos;s data. Shows its sources, and creates tasks only when you confirm.
       </PageHero>
       <Card className="h-[calc(100vh-17rem)] min-h-[30rem] overflow-hidden p-0">
         <Suspense fallback={<p className="p-4 text-sm text-muted-foreground">Loading…</p>}>

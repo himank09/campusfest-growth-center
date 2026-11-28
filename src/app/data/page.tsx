@@ -18,8 +18,7 @@ export default function DataPage() {
   return (
     <div className="space-y-6">
       <PageHero eyebrow="05 · Data · source & cleaning" title="Data">
-        What was loaded from <code className="font-mono">Attendee_Dataset.xlsx</code>, what was cleaned, and what every field
-        means.
+        What was loaded, what was cleaned, and what every field means.
       </PageHero>
       <Suspense fallback={<Skeleton className="h-96 w-full" />}>
         <DataContent />

@@ -148,7 +148,7 @@ export function Simulator({
         </ul>
         {res.moves.length > 0 && res.ok && (
           <Link
-            className="mt-2 inline-block text-sm underline"
+            className="mt-3 inline-flex items-center gap-1 rounded-full bg-foreground px-3 py-1 text-xs font-medium text-background transition hover:-translate-y-0.5 hover:bg-primary"
             href={taskHref({
               title: `Reallocate budget: ${res.moves.map((m) => `${formatINR(m.amount_inr)} ${name(m.from)} → ${name(m.to)}`).join("; ")}`.slice(0, 200),
               description: `Simulator projection: ${res.total_net_visitors >= 0 ? "+" : ""}${res.total_net_visitors} verified visitors. ${res.moves.map((m) => m.explanation).join(" ")} ${res.assumptions[0]}`,
@@ -157,7 +157,7 @@ export function Simulator({
               due: istDatePlus(7),
             })}
           >
-            Create task from this plan
+            + Task from this plan
           </Link>
         )}
       </div>
@@ -239,7 +239,7 @@ export function PriorityList({
               <TableCell className="text-right font-medium tabular-nums">{it.score ? it.score.toFixed(1) : "—"}</TableCell>
               <TableCell>
                 <Link
-                  className="text-sm underline"
+                  className="inline-flex items-center gap-1 rounded-full bg-foreground px-3 py-1 text-xs font-medium text-background transition hover:-translate-y-0.5 hover:bg-primary"
                   href={taskHref({
                     title: it.title,
                     description: `${it.rationale} Expected: ${it.expected_visitors ? `+${it.expected_visitors} verified visitors (assumption: current ₹/visitor)` : "not estimated"}. Confidence ${it.confidence} (assumption).`,
@@ -248,8 +248,9 @@ export function PriorityList({
                     priority: i === 0 ? "high" : "medium",
                     due: istDatePlus(7),
                   })}
+                  aria-label={`Create task: ${it.title}`}
                 >
-                  Create task
+                  + Task
                 </Link>
               </TableCell>
             </TableRow>

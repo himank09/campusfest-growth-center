@@ -91,7 +91,7 @@ test("editing a spend row updates the dashboard and the campaign table, then rev
 
 test("create a task from a Decide recommendation; it persists after reload; delete it", async ({ page }) => {
   await page.goto("/decide");
-  const c02 = page.getByRole("row", { name: /Paid Social Arjun Verma/ });
+  const c02 = page.getByRole("listitem", { name: /Paid Social, Stop/ });
   await expect(c02).toContainText("Stop");
   await c02.getByRole("link", { name: "Create task from this recommendation" }).click();
   await expect(page.locator("#task-title")).toHaveValue("Stop: Paid Social");

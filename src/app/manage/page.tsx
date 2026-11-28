@@ -38,8 +38,7 @@ export default function ManagePage({ searchParams }: { searchParams: PageSearchP
   return (
     <div className="space-y-4">
       <PageHero eyebrow="04 · Manage · execution" title="Manage">
-        Campaigns, tasks, daily metrics, targets and assumptions. Every change is validated, recorded in the change log with
-        your name (pick it in the header), and immediately reflected in every dashboard and the AI analyst.
+        Edit campaigns, tasks and data. Every change is logged and flows to every dashboard and the analyst.
       </PageHero>
       <Suspense fallback={<PageSkeleton />}>
         <ManageContent searchParams={searchParams} />

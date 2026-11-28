@@ -242,12 +242,12 @@ async function Detail({ params, searchParams }: Props) {
         <Card>
           <CardHeader>
             <CardTitle>Tasks for this campaign</CardTitle>
-            <CardDescription>
-              <Link href={`/manage?tab=tasks&new=1&campaign=${id}&owner=${row.owner_id ?? ""}`} className="underline">
-                Create a task
-              </Link>{" "}
-              · <Link href="/manage?tab=tasks" className="underline">All tasks</Link>
-            </CardDescription>
+            <div className="flex gap-2 pt-1">
+              <Link href={`/manage?tab=tasks&new=1&campaign=${id}&owner=${row.owner_id ?? ""}`} className="inline-flex items-center gap-1 rounded-full bg-foreground px-3 py-1 text-xs font-medium text-background transition hover:-translate-y-0.5 hover:bg-primary">
+                + Create a task
+              </Link>
+              <Link href="/manage?tab=tasks" className="inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ring-1 ring-foreground/15 transition hover:bg-foreground/5">All tasks</Link>
+            </div>
           </CardHeader>
           <CardContent>
             {tasks.length ? (

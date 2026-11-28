@@ -361,7 +361,7 @@ function ProposalCard({ p, meta, onAfterDecision }: { p: Proposal; meta: Meta; o
       <div className="flex items-center gap-2 rounded-md border border-emerald-600 p-2 text-xs">
         <CheckIcon className="size-4 text-emerald-700" aria-hidden />
         Task #{taskId} created and tracked in Manage.{" "}
-        <Link href="/manage?tab=tasks" className="underline">
+        <Link href="/manage?tab=tasks" className="ml-auto inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ring-1 ring-foreground/15 transition hover:bg-foreground/5">
           View tasks
         </Link>
       </div>

@@ -96,6 +96,8 @@ export function EfficiencyQuadrant({
         </ScatterChart>
       </ResponsiveContainer>
     </div>
+    <details className="mt-2 text-xs">
+    <summary className="cursor-pointer text-muted-foreground hover:text-foreground">Show values as a table</summary>
     <table className="mt-2 w-full text-xs">
       <caption className="sr-only">Values plotted in the efficiency quadrant</caption>
       <thead>
@@ -117,6 +119,7 @@ export function EfficiencyQuadrant({
         ))}
       </tbody>
     </table>
+    </details>
     </div>
   );
 }

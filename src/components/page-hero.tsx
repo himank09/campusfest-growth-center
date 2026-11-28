@@ -13,13 +13,13 @@ export function PageHero({
   aside?: React.ReactNode;
 }) {
   return (
-    <section className="hero-wash relative isolate overflow-hidden rounded-3xl px-6 py-8 ring-1 ring-foreground/5 sm:px-10 sm:py-10">
+    <section className="hero-wash relative isolate overflow-hidden rounded-3xl px-6 py-6 ring-1 ring-foreground/5 sm:px-8 sm:py-7">
       <Arcs />
       <div className="relative z-10 flex flex-wrap items-end justify-between gap-6">
         <div className="max-w-3xl">
           <p className="eyebrow text-foreground/60">{eyebrow}</p>
-          <h1 className="display mt-2 text-3xl leading-[1.05] sm:text-5xl">{title}</h1>
-          {children && <div className="mt-3 max-w-2xl text-sm leading-relaxed text-foreground/70">{children}</div>}
+          <h1 className="display mt-1.5 text-3xl leading-[1.05] sm:text-4xl">{title}</h1>
+          {children && <div className="mt-2 max-w-xl text-sm leading-relaxed text-foreground/65">{children}</div>}
         </div>
         {aside && <div className="relative z-10">{aside}</div>}
       </div>
