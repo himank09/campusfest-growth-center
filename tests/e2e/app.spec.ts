@@ -4,6 +4,32 @@ import { expect, test, type Page } from "@playwright/test";
 
 test.describe.configure({ mode: "serial" });
 
+// The tests revert every data change, but their audit trail (change log, chats, AI proposals)
+// would stay behind and make the live analyst add an "edits were made" note to answers.
+// Remove only the rows written while this run was going.
+let runStartedAt: Date;
+test.beforeAll(() => {
+  runStartedAt = new Date();
+});
+test.afterAll(async () => {
+  try {
+    process.loadEnvFile(".env.local");
+  } catch {
+    /* env already set (e.g. CI) */
+  }
+  if (!process.env.DATABASE_URL) return;
+  const { default: pg } = await import("pg");
+  const db = new pg.Client({ connectionString: process.env.DATABASE_URL });
+  await db.connect();
+  try {
+    for (const [table, col] of [["ai_actions", "created_at"], ["chat_messages", "created_at"], ["chat_sessions", "created_at"], ["change_log", "at"]]) {
+      await db.query(`delete from ${table} where ${col} >= $1`, [runStartedAt]);
+    }
+  } finally {
+    await db.end();
+  }
+});
+
 async function kpi(page: Page, title: string) {
   // The big number on the KPI card with this title.
   const card = page.locator("[data-slot=card]", { hasText: title }).first();
