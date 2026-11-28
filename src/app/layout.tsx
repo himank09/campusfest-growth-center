@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { Header } from "@/components/header/header";
 import { Toaster } from "@/components/ui/sonner";
 import { AnalystLauncher } from "@/components/analyst/launcher";
+import { Spotlight } from "@/components/spotlight";
 import { Suspense } from "react";
 import "./globals.css";
 
@@ -34,6 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Toaster richColors closeButton />
           <Suspense fallback={null}>
             <AnalystLauncher />
+            <Spotlight />
           </Suspense>
         </TooltipProvider>
       </body>

@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { InfoTip, RatioTip } from "@/components/info-tip";
 import { formatIndianNumber, formatINR, formatPercent } from "@/lib/format";
+import { CountUp } from "@/components/count-up";
 
 /** KPI card: actual, goal, % attained, target version, and change vs 7 days earlier. */
 export function KpiCard({
@@ -36,7 +37,7 @@ export function KpiCard({
         <CardDescription className="eyebrow flex items-center gap-1.5">
           {title} <InfoTip text={definition} />
         </CardDescription>
-        <CardTitle className="numeral mt-1 text-4xl font-light normal-case tracking-[-0.04em]">{fmt(actual)}</CardTitle>
+        <CardTitle className="numeral mt-1 text-4xl font-light normal-case tracking-[-0.04em]"><CountUp value={actual} money={money} /></CardTitle>
       </CardHeader>
       <CardContent className="space-y-1.5 text-sm">
         <div className="flex items-baseline justify-between gap-2">
@@ -49,7 +50,7 @@ export function KpiCard({
         </div>
         {attainment !== null && (
           <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted" aria-hidden>
-            <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(attainment, 1) * 100}%` }} />
+            <div className="bar-grow h-full rounded-full bg-primary" style={{ width: `${Math.min(attainment, 1) * 100}%` }} />
           </div>
         )}
         <p className="flex items-center gap-1 text-xs text-muted-foreground">
@@ -93,7 +94,7 @@ export function Funnel({ stages }: { stages: FunnelStage[] }) {
               </div>
               <div className="relative h-7 flex-1 rounded-md bg-muted">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-primary to-[oklch(0.6_0.14_250)]"
+                  className="bar-grow h-full rounded-full bg-gradient-to-r from-primary to-[oklch(0.6_0.14_250)] transition-[width] duration-700 ease-out"
                   style={{ width: `${(s.value / max) * 100}%`, minWidth: s.value > 0 ? 4 : 0 }}
                 />
               </div>

@@ -268,3 +268,39 @@ button:active:not(:disabled) { transform: scale(0.97); }
   .page-enter > * > *, .msg-in, .panel-in, .typing-dots > span, .skeleton { animation: none !important; }
   [data-slot="card"]:hover, button:active:not(:disabled) { transform: none; }
 }
+
+
+/* ---------- Interactive layer ---------- */
+@keyframes bar-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes wash-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(-3%, 2%, 0) scale(1.05); }
+}
+@keyframes arcs-spin { to { transform: rotate(360deg); } }
+@layer components {
+  .bar-grow { transform-origin: left center; animation: bar-grow 0.9s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: 0.15s; }
+}
+/* Pointer-following light on cards */
+[data-slot="card"] { position: relative; isolation: isolate; }
+[data-slot="card"]::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), oklch(0.47 0.17 288 / 0.09), transparent 60%);
+  opacity: 0; transition: opacity 0.3s ease;
+}
+[data-slot="card"]:hover::before { opacity: 1; }
+/* Hero: the colour wash drifts slowly, the arcs turn very slowly */
+.hero-wash::before {
+  content: ""; position: absolute; inset: -20%; pointer-events: none; z-index: 0;
+  background: radial-gradient(40% 50% at 30% 40%, oklch(0.88 0.08 290 / 0.45), transparent 70%);
+  animation: wash-drift 14s ease-in-out infinite;
+}
+.hero-arcs { animation: arcs-spin 90s linear infinite; transform-origin: 50% 50%; }
+/* Tables: rows respond to the pointer */
+[data-slot="table-row"] { transition: background-color 0.15s ease; }
+[data-slot="table-row"]:hover { background-color: oklch(0.47 0.17 288 / 0.05); }
+/* Links and buttons lift slightly */
+[data-slot="button"]:hover:not(:disabled) { box-shadow: 0 6px 18px -8px oklch(0.47 0.17 288 / 0.45); }
+@media (prefers-reduced-motion: reduce) {
+  .bar-grow, .hero-wash::before, .hero-arcs { animation: none !important; }
+  [data-slot="card"]::before { display: none; }
+}

@@ -32,13 +32,15 @@ function Arcs() {
   return (
     <svg
       aria-hidden
-      className="pointer-events-none absolute -top-40 -right-24 z-0 h-[520px] w-[520px] text-foreground/15"
+      className="hero-arcs pointer-events-none absolute -top-40 -right-24 z-0 h-[520px] w-[520px] text-foreground/15"
       viewBox="0 0 520 520"
       fill="none"
     >
       {[250, 200, 150, 100].map((r) => (
         <circle key={r} cx="260" cy="260" r={r} stroke="currentColor" strokeWidth="1" />
       ))}
+      <circle cx="260" cy="260" r="225" stroke="currentColor" strokeWidth="2" strokeDasharray="2 14" />
+      <circle cx="260" cy="10" r="5" fill="oklch(0.47 0.17 288)" />
     </svg>
   );
 }

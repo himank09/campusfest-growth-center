@@ -43,7 +43,7 @@ const noLowThinking = new Set<string>();
 
 // Simple in-memory rate limit per IP (protects the free Gemini quota on a public demo).
 const hits = new Map<string, number[]>();
-const LIMIT = 20;
+const LIMIT = 60;
 const WINDOW_MS = 10 * 60_000;
 function rateLimited(ip: string): boolean {
   const now = Date.now();
@@ -64,8 +64,17 @@ export async function POST(req: Request) {
   if (rateLimited(ip)) {
     return Response.json({ error: "Too many questions in a short time. Please wait a few minutes." }, { status: 429 });
   }
-  const parsed = Body.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) return Response.json({ error: "Invalid request" }, { status: 400 });
+  const raw = await req.json().catch(() => null);
+  const parsed = Body.safeParse(raw);
+  if (!parsed.success) {
+    const msg = typeof raw?.message === "string" ? raw.message.trim() : null;
+    const error =
+      msg === null ? "Send JSON like {\"message\": \"How are we doing?\"}."
+      : !msg ? "Please type a question."
+      : msg.length > 2000 ? "That question is too long (2,000 characters max). Please shorten it."
+      : "Invalid request.";
+    return Response.json({ error }, { status: 400 });
+  }
   const body = parsed.data;
   const mock = process.env.GEMINI_MOCK === "1";
   if (!mock && !geminiConfigured()) {
@@ -97,6 +106,38 @@ export async function POST(req: Request) {
     db.from("change_log").select("table_name, row_id, field, actor, at").neq("table_name", "*").order("at", { ascending: false }).limit(5),
     db.from("field_guide").select("source_table, field, meaning").order("id"),
   ]);
+
+  // Answer cache: the same first question, for the same snapshot and campaign, asked again after
+  // no data changed, gets the saved answer instantly. Saves free-tier model quota when the
+  // same questions are asked repeatedly (demos, automated checks). Follow-ups never use it.
+  if (!mock && (history ?? []).length === 1) {
+    const cached = await findCachedAnswer(db, body.message, snapshotDate, body.campaign ?? null);
+    if (cached) {
+      const encoder = new TextEncoder();
+      const sid = sessionId;
+      const stream = new ReadableStream({
+        async start(controller) {
+          const send = (e: Record<string, unknown>) => controller.enqueue(encoder.encode(JSON.stringify(e) + "\n"));
+          send({ type: "session", id: sid });
+          for (const t of cached.tools) {
+            send({ type: "tool_call", name: t.name, args: t.args });
+            send({ type: "tool_result", name: t.name, result: t.result });
+          }
+          for (let i = 0; i < cached.content.length; i += 60) send({ type: "text", delta: cached.content.slice(i, i + 60) });
+          const { data: saved } = await db
+            .from("chat_messages")
+            .insert({ session_id: sid, role: "assistant", content: cached.content, payload: { tools: cached.tools, cached: true }, snapshot_date: snapshotDate })
+            .select("id")
+            .single();
+          send({ type: "done", message_id: saved?.id ?? null });
+          controller.close();
+        },
+      });
+      return new Response(stream, {
+        headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store", "x-accel-buffering": "no" },
+      });
+    }
+  }
 
   // History: the last N text messages verbatim; older questions summarised in one line (caps tokens).
   const msgs = (history ?? []).reverse();
@@ -280,4 +321,47 @@ export async function POST(req: Request) {
   return new Response(stream, {
     headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store", "x-accel-buffering": "no" },
   });
+}
+
+type CachedTool = { name: string; args: unknown; result: unknown };
+/** A saved answer to the same opening question, given after the last data change (24 h at most). */
+async function findCachedAnswer(
+  db: ReturnType<typeof getDb>,
+  message: string,
+  snapshotDate: string,
+  campaign: string | null,
+): Promise<{ content: string; tools: CachedTool[] } | null> {
+  const { data: last } = await db.from("change_log").select("at").order("at", { ascending: false }).limit(1).maybeSingle();
+  const dayAgo = new Date(Date.now() - 24 * 3600_000).toISOString();
+  const since = last?.at && last.at > dayAgo ? last.at : dayAgo;
+  const { data: asks } = await db
+    .from("chat_messages")
+    .select("id, session_id")
+    .eq("role", "user")
+    .eq("content", message)
+    .eq("snapshot_date", snapshotDate)
+    .gt("created_at", since)
+    .order("id", { ascending: false })
+    .limit(5);
+  for (const a of asks ?? []) {
+    // Only an opening question (nothing earlier in its session) counts.
+    const { count } = await db.from("chat_messages").select("id", { count: "exact", head: true }).eq("session_id", a.session_id).lt("id", a.id);
+    if (count) continue;
+    if (campaign) continue; // page-specific context: always ask the model
+    const { data: ans } = await db
+      .from("chat_messages")
+      .select("content, payload, role")
+      .eq("session_id", a.session_id)
+      .gt("id", a.id)
+      .in("role", ["assistant", "system"])
+      .order("id", { ascending: true })
+      .limit(1)
+      .maybeSingle();
+    if (!ans || ans.role !== "assistant" || !ans.content) continue;
+    const tools = ((ans.payload as { tools?: CachedTool[] } | null)?.tools ?? []) as CachedTool[];
+    if (tools.some((t) => t.name.startsWith("propose_task"))) continue; // proposals need their own action row
+    if (ans.content.startsWith("I couldn't produce")) continue;
+    return { content: ans.content, tools };
+  }
+  return null;
 }
