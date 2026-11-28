@@ -90,8 +90,8 @@ export async function withGemini<T>(fn: (model: string, signal: AbortSignal) => 
 
 export function friendlyError(e: unknown): { message: string; retryable: boolean } {
   const s = statusOf(e);
-  if (isDailyQuota(e)) return { message: "Today's free Gemini quota is used up for every configured model. Dashboards still work; the analyst is available again after the quota resets (or with a paid API key).", retryable: false };
-  if (s === 429) return { message: "The AI service's free quota is busy right now. Please wait a minute and retry.", retryable: true };
+  if (isDailyQuota(e)) return { message: "Today's free Gemini quota is used up for every configured model (a free-tier limit, not an app error). Dashboards and management keep working; the analyst is back when the quota resets, or immediately with a paid API key.", retryable: false };
+  if (s === 429) return { message: "The free AI tier is rate-limited right now (a provider limit, not an app error). Please wait a minute and retry.", retryable: true };
   if (s !== null && s >= 500) return { message: "The AI model is overloaded right now. Please retry in a moment.", retryable: true };
   if ((e as Error)?.name === "AbortError" || /abort/i.test(String((e as Error)?.message))) return { message: "The AI models are slow to respond right now. Please retry in a moment.", retryable: true };
   if (s === 400) return { message: "The AI service rejected the request. Try rephrasing.", retryable: true };

@@ -62,7 +62,7 @@ export async function POST(req: Request) {
   await connection();
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
   if (rateLimited(ip)) {
-    return Response.json({ error: "Too many questions in a short time. Please wait a few minutes." }, { status: 429 });
+    return Response.json({ error: "Too many questions in a short time (60 per 10 minutes, to protect the shared free AI quota). Please wait a few minutes." }, { status: 429 });
   }
   const raw = await req.json().catch(() => null);
   const parsed = Body.safeParse(raw);
